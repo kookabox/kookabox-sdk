@@ -1,0 +1,164 @@
+"""The API's shapes. A test compares them with openapi.json, so a change in the API can't be missed here."""
+
+from __future__ import annotations
+
+import dataclasses
+import types
+import typing
+from dataclasses import dataclass
+from typing import Any, Literal, TypedDict, TypeVar
+
+BoxStatus = Literal["running", "paused", "sleeping", "stopped", "blocked", "unreachable"]
+OnTimeout = Literal["stop", "delete"]
+
+
+class PackagesToInstall(TypedDict, total=False):
+    npm: list[str]
+    pip: list[str]
+
+
+@dataclass(frozen=True)
+class Resources:
+    cpu: float
+    memory_mb: int
+    disk_mb: int | None
+
+
+@dataclass(frozen=True)
+class Packages:
+    npm: list[str]
+    pip: list[str]
+    status: Literal["installing", "installed", "failed"]
+    error: str | None
+
+
+@dataclass(frozen=True)
+class StartCommand:
+    command: str
+    status: Literal["waiting", "running", "finished", "failed"] | None
+    exit_code: int | None
+    error: str | None
+
+
+class BoxData:
+    """A box's details as they were at the last call. `refresh()` reads them again."""
+
+    id: str
+    status: BoxStatus
+    """`paused` keeps programs frozen in memory. `stopped` and `sleeping` end them and keep the files."""
+    name: str | None
+    metadata: dict[str, str]
+    resources: Resources
+    image: str
+    image_version: str | None
+    packages: Packages | None
+    created_at: int
+    """In Unix seconds, like every time here."""
+    timeout_seconds: int | None
+    on_timeout: OnTimeout | None
+    expires_at: int | None
+    sleep_after_seconds: int | None
+    slept_at: int | None
+    wake_on_visit: bool
+    start_command: StartCommand | None
+    price_per_hour: float | None
+    """In Australian dollars, like every amount here. None while boxes are free."""
+    cost_so_far: float | None
+    spend_limit: float | None
+    preview_url_template: str
+    warnings: list[str] | None
+    """Set when part of a request couldn't be applied."""
+
+
+@dataclass(frozen=True)
+class CommandResult:
+    exit_code: int
+    """`0` usually means that it worked."""
+    stdout: str
+    stderr: str
+    timed_out: bool
+    """It ran past `timeout_seconds` and was stopped."""
+    truncated: bool | None = None
+    """There was more output than fits in one answer, and the rest was dropped."""
+
+
+@dataclass(frozen=True)
+class UploadedFile:
+    path: str
+    size: int
+    entries: int | None = None
+    """Only for a tar archive: how many entries were unpacked."""
+
+
+@dataclass(frozen=True)
+class SecretInfo:
+    name: str
+    updated_at: int
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    version: str
+
+
+@dataclass(frozen=True)
+class ImageVersion:
+    version: str
+    status: Literal["available", "retired", "blocked"]
+    notes: str
+
+
+@dataclass(frozen=True)
+class Image:
+    name: str
+    title: str
+    description: str
+    publisher: str
+    version: str
+    size_mb: int
+    tools: list[Tool]
+    versions: list[ImageVersion]
+
+
+@dataclass(frozen=True)
+class Balance:
+    """All amounts are None while boxes are free."""
+
+    currency: Literal["aud"]
+    total: float | None
+    trial: float | None
+    paid: float | None
+
+
+T = TypeVar("T")
+_hints: dict[type, dict[str, Any]] = {}
+
+
+def hints(cls: type) -> dict[str, Any]:
+    if cls not in _hints:
+        _hints[cls] = typing.get_type_hints(cls)
+    return _hints[cls]
+
+
+def read(cls: type[T], value: dict[str, Any]) -> T:
+    """An API answer as one of the classes above. Fields that this version doesn't know are left out."""
+    return cls(**{name: _read(hint, value.get(name)) for name, hint in hints(cls).items()})
+
+
+def _read(hint: Any, value: Any) -> Any:
+    if value is None:
+        return None
+    origin = typing.get_origin(hint)
+    if origin in (typing.Union, types.UnionType):
+        return _read(next(a for a in typing.get_args(hint) if a is not type(None)), value)
+    if origin is list:
+        return [_read(typing.get_args(hint)[0], item) for item in value]
+    if dataclasses.is_dataclass(hint) and isinstance(hint, type):
+        return read(hint, value)
+    return value
+
+
+def fill(box: BoxData, value: dict[str, Any]) -> None:
+    for name, hint in hints(BoxData).items():
+        setattr(box, name, _read(hint, value.get(name)))

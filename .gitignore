@@ -2,6 +2,9 @@ node_modules/
 dist/
 .venv/
 __pycache__/
+.mypy_cache/
+.pytest_cache/
+*.egg-info/
 *.tgz
 .env*
 .DS_Store

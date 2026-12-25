@@ -5,8 +5,9 @@ Official SDKs for [KookaBox](https://kookabox.dev): isolated Linux boxes for AI 
 | Language | Folder | Install |
 |---|---|---|
 | TypeScript and JavaScript | [typescript](typescript) | `npm install kookabox` |
+| Python | [python](python) | On PyPI soon |
 
-Python is next. For any other language, use [the API](https://docs.kookabox.dev).
+For any other language, use [the API](https://docs.kookabox.dev).
 
 KookaBox is a free preview, by invitation: you need an API key.
 

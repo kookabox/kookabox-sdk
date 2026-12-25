@@ -1,0 +1,94 @@
+# KookaBox
+
+Isolated Linux boxes for AI agents and code. This is the official SDK for Python.
+
+> **KookaBox is a free preview, by invitation.** You need an API key to use this package. Join the waitlist at [kookabox.dev](https://kookabox.dev).
+
+```bash
+pip install kookabox
+```
+
+Or `uv add kookabox` or `poetry add kookabox`.
+
+Make a key at [app.kookabox.dev/keys](https://app.kookabox.dev/keys) and set it as `KOOKABOX_API_KEY`. Then:
+
+```python
+from kookabox import KookaBox
+
+kooka = KookaBox()
+box = kooka.boxes.create(name="demo")
+
+result = box.run("python3 -c 'print(2 + 2)'")
+print(result.stdout, result.exit_code)
+
+box.delete()
+```
+
+`run()` waits until the command is done. It doesn't raise when the command fails: look at `exit_code`.
+
+A command is stopped after 60 seconds, unless you give it more time, up to 900 seconds:
+
+```python
+box.run("npm test", timeout_seconds=600)
+```
+
+If your program ends or the connection is lost, the command is stopped too. Start anything longer in the background.
+
+## Files
+
+```python
+box.files.write("/workspace/notes.txt", "hello")
+text = box.files.read("/workspace/notes.txt")
+
+with open("photo.jpg", "rb") as photo:
+    box.files.write("/workspace/photo.jpg", photo)
+```
+
+`read_bytes()` gives bytes. With `format="tar"` you read or write a whole folder as an archive.
+
+## Show a web app
+
+Start it in the background, listening on `0.0.0.0`:
+
+```python
+box.files.write("/workspace/site/index.html", "<h1>Hello</h1>")
+box.run("nohup python3 -m http.server 8000 --bind 0.0.0.0 --directory site > /tmp/app.log 2>&1 &")
+print(box.preview_url(8000))
+```
+
+Anyone with the link can open it.
+
+## Packages, secrets and sleep
+
+```python
+import os
+
+box = kooka.boxes.create(
+    packages={"npm": ["typescript"], "pip": ["pandas"]},
+    secrets={"OPENAI_API_KEY": os.environ["OPENAI_API_KEY"]},
+    sleep_after_seconds=900,
+)
+box.wait_for_packages()
+```
+
+## When something goes wrong
+
+```python
+from kookabox import KookaBoxError
+
+try:
+    kooka.boxes.get("000000000000")
+except KookaBoxError as err:
+    if err.code != "not_found":
+        raise
+    print("No such box")
+```
+
+[All error codes](https://docs.kookabox.dev/reference/errors). After "too many requests" the SDK waits and tries again. Calls that only read are also
+repeated when the connection fails. Making a box or running a command never is, because it could happen twice.
+
+## Good to know
+
+- Needs Python 3.10 or newer. It uses [httpx](https://www.python-httpx.org/), and has types for your editor.
+- There is no async version yet.
+- Version 0: names may still change.

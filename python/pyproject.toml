@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kookabox"
+dynamic = ["version"]
+description = "Isolated Linux boxes for AI agents and code. The official KookaBox SDK for Python."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "KookaBox", email = "hello@kookabox.dev" }]
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27,<1"]
+keywords = ["sandbox", "ai", "agents", "linux", "code-execution", "kookabox"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://kookabox.dev"
+Documentation = "https://docs.kookabox.dev"
+Source = "https://github.com/kookabox/kookabox-sdk"
+
+[dependency-groups]
+dev = ["mypy>=1.18", "pytest>=8.4"]
+
+[tool.hatch.version]
+path = "src/kookabox/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kookabox"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

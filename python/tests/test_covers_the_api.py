@@ -1,0 +1,142 @@
+"""Fails when the API has something that the SDK doesn't. Then add it, or put it on the list below on purpose."""
+
+from __future__ import annotations
+
+import inspect
+import json
+import types
+import typing
+from dataclasses import is_dataclass
+from typing import Any
+
+from fake import operations, schemas
+
+import kookabox
+from kookabox import KookaBox, _types
+from kookabox._box import Box
+from kookabox._client import Boxes
+
+# Custom domains are only by request during the free preview.
+LEFT_OUT = "domains_"
+
+
+def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any) -> None:
+    api = fake()
+    kooka = KookaBox("kb_live_test", base_url=api.url)
+    box = kooka.boxes.create(
+        name="a", metadata={"my_key": "b"}, image="base", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
+        on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, secrets={"MY_KEY": "d"}, spend_limit=1,
+    )
+    assert box.metadata == {"my_label": "x"}
+    kooka.boxes.list()
+    kooka.boxes.get("text")
+    for call in ("refresh", "start", "stop", "pause", "resume", "remove_timeout", "remove_sleep", "remove_start_command", "restart_start_command", "remove_spend_limit"):
+        assert getattr(box, call)() is box
+    box.set_timeout(60, on_timeout="delete")
+    box.set_sleep(300, wake_on_visit=True)
+    box.set_start_command("npm start")
+    box.set_spend_limit(5)
+    assert box.start_command_output() == "text"
+    assert box.run("ls", cwd="/", timeout_seconds=5, user="root").exit_code == 1
+    assert box.secrets.set({"A_B": "x"}) == [kookabox.SecretInfo("text", 1)]
+    box.secrets.list()
+    box.secrets.delete("A_B")
+    assert box.files.read("/a b.txt") == "file text"
+    box.files.write("/a", "x", format="tar")
+    assert kooka.images.list()[0].tools[0].name == "text"
+    kooka.images.get("base")
+    assert kooka.balance().currency == "aud"
+    box.delete()
+
+    missing = {op["operationId"] for _, _, op in operations if not op["operationId"].startswith(LEFT_OUT)} - api.operations
+    assert missing == set()
+
+    # Every field of every body, by its name in the API.
+    checked = 0
+    for path, method, op in operations:
+        ref = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {}).get("$ref", "").split("/")[-1]
+        if not ref or op["operationId"].startswith(LEFT_OUT):
+            continue
+        sent = json.loads(next(s for s in api.seen if s.method == method and s.path == path.replace("{id}", "text")).body)
+        properties = schemas[ref]["properties"]
+        assert set(sent) == set(properties), ref
+        for key in {"resources", "packages"} & set(sent):
+            assert set(sent[key]) == set(properties[key]["properties"]), key
+        checked += 1
+    assert checked == 7
+
+
+def compare(where: str, hint: Any, schema: Any, wrong: list[str]) -> None:
+    parts = schema.get("anyOf") or schema.get("oneOf") or [schema]
+    kinds = {k for p in parts for k in (p["type"] if isinstance(p.get("type"), list) else [p.get("type")])}
+    union = typing.get_origin(hint) in (typing.Union, types.UnionType)
+    options = list(typing.get_args(hint)) if union else [hint]
+    if (type(None) in options) != ("null" in kinds):
+        wrong.append(where + ": None")
+    inner = next(o for o in options if o is not type(None))
+    part = next(p for p in parts if p.get("type") != "null")
+    kind = next(k for k in kinds if k != "null")
+    if typing.get_origin(inner) is typing.Literal:
+        words = set(part.get("enum") or [part.get("const")]) - {None}
+        if set(typing.get_args(inner)) != words:
+            wrong.append(f"{where}: {words}")
+    elif "enum" in part or "const" in part:
+        wrong.append(where + ": should be a Literal")
+    elif kind == "array":
+        if typing.get_origin(inner) is not list:
+            wrong.append(where + ": list")
+        else:
+            compare(where + "[]", typing.get_args(inner)[0], part["items"], wrong)
+    elif kind == "object":
+        if "properties" in part:
+            compare_class(where, inner, part, wrong)
+        elif typing.get_origin(inner) is not dict:
+            wrong.append(where + ": dict")
+    elif inner is not {"string": str, "boolean": bool, "integer": int, "number": float}[kind]:
+        wrong.append(f"{where}: {kind}, not {inner}")
+
+
+def compare_class(where: str, cls: Any, schema: Any, wrong: list[str]) -> None:
+    fields = typing.get_type_hints(cls)
+    for name, value in schema["properties"].items():
+        if name == "object":
+            continue
+        hint = fields.pop(name, None)
+        if hint is None:
+            wrong.append(f"{where}.{name}: missing")
+            continue
+        if name not in schema.get("required", []) and not typing.is_typeddict(cls):  # Then it is None when the API leaves it out.
+            if type(None) not in typing.get_args(hint):
+                wrong.append(f"{where}.{name}: can be missing")
+                continue
+            hint = next(a for a in typing.get_args(hint) if a is not type(None)) if len(typing.get_args(hint)) == 2 else hint
+        compare(f"{where}.{name}", hint, value, wrong)
+    wrong.extend(f"{where}.{extra}: not in the API" for extra in fields)
+
+
+def test_the_types_are_those_of_the_api() -> None:
+    wrong: list[str] = []
+    for name, schema in {
+        "BoxData": schemas["Box"], "CommandResult": schemas["CommandResult"], "UploadedFile": schemas["UploadedFile"], "Image": schemas["Image"],
+        "Balance": schemas["Balance"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
+    }.items():
+        cls = getattr(_types, name)
+        assert is_dataclass(cls) or name == "BoxData"
+        compare_class(name, cls, schema, wrong)
+
+    create = dict(schemas["CreateBox"]["properties"])
+    create.update(create.pop("resources")["properties"])
+    for call, properties in ((Boxes.create, create), (Box.run, schemas["RunCommand"]["properties"])):
+        given = typing.get_type_hints(call)
+        for name in inspect.signature(call).parameters:
+            if name not in ("self", "command"):
+                hint = given[name]
+                rest = [a for a in typing.get_args(hint) if a is not type(None)]
+                assert len(rest) < len(typing.get_args(hint)), name
+                compare(f"{call.__name__}({name})", rest[0], properties[name], wrong)
+        assert set(inspect.signature(call).parameters) - {"self"} == set(properties)
+    assert wrong == []
+
+
+def test_an_answer_with_something_new_still_works() -> None:
+    assert _types.read(_types.SecretInfo, {"name": "A", "updated_at": 5, "colour": "red"}) == _types.SecretInfo("A", 5)

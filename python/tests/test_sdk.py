@@ -1,0 +1,257 @@
+from __future__ import annotations
+
+import gzip
+import io
+import json
+import subprocess
+import sys
+import time
+import traceback
+from typing import Any
+
+import httpx
+import pytest
+from fake import Answer, sample, schemas, soon
+
+import kookabox
+from kookabox import KookaBox, KookaBoxError, _http
+
+KEY = "kb_live_do_not_show"
+
+
+def client(url: str) -> KookaBox:
+    return KookaBox(KEY, base_url=url)
+
+
+def problem(status: int, code: str, before: str = "", **headers: str) -> Answer:
+    return Answer(status, before + json.dumps({"error": {"code": code, "message": "Why."}}), {k.replace("_", "-"): v for k, v in headers.items()})
+
+
+def box_with(**changes: Any) -> Answer:
+    return Answer(body=json.dumps({**sample(schemas["Box"]), **changes}))
+
+
+class Fails:
+    """Expects this error, without the key anywhere in it."""
+
+    def __init__(self, code: str, status: int | None = None) -> None:
+        self.want = (code, status)
+
+    def __enter__(self) -> None: ...
+
+    def __exit__(self, kind: Any, err: Any, trace: Any) -> bool:
+        assert isinstance(err, KookaBoxError), err
+        assert (err.code, err.status) == self.want
+        assert KEY not in "".join(traceback.format_exception(err)) + repr(err) + str(err)
+        return True
+
+
+@pytest.fixture(autouse=True)
+def quick(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    waits: list[float] = []
+    monkeypatch.setattr(_http.time, "sleep", waits.append)
+    monkeypatch.setattr(_http, "time", type("Clock", (), {"sleep": staticmethod(waits.append), "monotonic": staticmethod(time.monotonic)}))
+    return waits
+
+
+def test_sends_the_key_and_never_shows_it(fake: Any) -> None:
+    api = fake()
+    kooka = client(api.url + "/")
+    box = kooka.boxes.get("text")
+    assert api.seen[0].headers["authorization"] == "Bearer " + KEY
+    assert api.seen[0].headers["user-agent"] == "kookabox-python/" + kookabox.__version__
+    for thing in (kooka, box, kooka._http, box.files, box.secrets):
+        assert KEY not in repr(thing) + repr(vars(thing)) + str(thing)
+
+
+def test_refuses_to_start_without_a_key_or_over_plain_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("KOOKABOX_API_KEY", raising=False)
+    monkeypatch.delenv("KOOKABOX_API_URL", raising=False)
+    for key in (None, "", "  "):
+        with Fails("invalid_options"):
+            KookaBox(key)
+    monkeypatch.setenv("KOOKABOX_API_KEY", KEY + "\n")
+    with KookaBox() as kooka:
+        assert kooka._http._headers()["authorization"] == "Bearer " + KEY
+        assert kooka._http._base == "https://api.kookabox.dev"
+    for url in ("http://api.example.com", "nonsense", "ftp://localhost", "http://[", "http://localhost.example.com"):
+        with Fails("invalid_options"):
+            client(url)
+
+
+def test_does_not_take_the_key_to_another_address(fake: Any) -> None:
+    other = fake()
+    for method in ("GET", "POST"):
+        api = fake(Answer(307, "", {"location": other.url + "/v1/boxes"}))
+        with Fails("http_307", 307):
+            client(api.url)._http.json(method, "/v1/boxes", timeout=5)
+    own = httpx.Client(follow_redirects=True)
+    api = fake(Answer(302, "", {"location": other.url + "/v1/boxes"}))
+    with Fails("http_302", 302):
+        KookaBox(KEY, base_url=api.url, http_client=own).boxes.list()
+    assert other.seen == []
+    own.close()
+
+
+def test_gives_the_apis_code_and_message(fake: Any) -> None:
+    with Fails("not_found", 404):
+        client(fake(problem(404, "not_found")).url).boxes.get("x")
+    with Fails("http_500", 500):
+        client(fake(Answer(500, "<html>")).url).boxes.create()
+    with Fails("connection_failed", 200):
+        client(fake(Answer(200, "<html>")).url).boxes.create()
+
+
+def test_understands_the_answer_to_a_long_command(fake: Any) -> None:
+    result = json.dumps({"exit_code": 0, "stdout": "done", "stderr": "", "timed_out": False})
+    api = fake(box_with(), Answer(body="   " + result), problem(200, "upstream_error", before="   "))
+    box = client(api.url).boxes.get("text")
+    done = box.run("sleep 60")
+    assert (done.stdout, done.truncated) == ("done", None)
+    with Fails("upstream_error", 200):
+        box.run("sleep 60")
+    assert len(api.seen) == 3
+
+
+def test_stops_waiting_when_it_takes_too_long(fake: Any) -> None:
+    for answer in (Answer(beats=0.05), Answer(silent=True)):
+        api = fake(answer)
+        start = time.monotonic()
+        with Fails("timeout"):
+            client(api.url)._http.json("POST", "/v1/boxes/x/exec", body={}, timeout=0.5)
+        assert 0.4 < time.monotonic() - start < 2
+        if answer.beats:
+            assert soon(api.hung_up.is_set)  # The API sees that we hung up, and stops the command.
+        assert len(api.seen) == 1
+
+
+def test_repeats_reading_and_nothing_that_could_happen_twice(fake: Any, quick: list[float]) -> None:
+    lost = Answer(hang_up=True)
+    api = fake(lost, problem(503, "sandbox_service_unavailable"))
+    assert client(api.url).boxes.get("text").name == "text"
+    assert (len(api.seen), quick) == (3, [0.5, 1.0])
+    api = fake(lost, lost, lost)
+    with Fails("connection_failed"):
+        client(api.url).boxes.list()
+    assert len(api.seen) == 3
+    api = fake(lost, problem(503, "sandbox_service_unavailable"))
+    kooka = client(api.url)
+    with Fails("connection_failed"):
+        kooka.boxes.create()
+    with Fails("sandbox_service_unavailable", 503):
+        kooka.boxes.create()
+    assert len(api.seen) == 2
+
+
+def test_waits_after_too_many_requests_but_not_for_long(fake: Any, quick: list[float]) -> None:
+    api = fake(problem(429, "rate_limited", retry_after="7"))
+    client(api.url).boxes.create(name="a")
+    assert (len(api.seen), quick) == (2, [7])
+    assert api.seen[0].body == api.seen[1].body
+    for wait in ("31", "nan", "inf"):
+        api = fake(problem(429, "rate_limited", retry_after=wait), problem(429, "rate_limited"), problem(429, "rate_limited"))
+        with Fails("rate_limited", 429):
+            client(api.url).boxes.create()
+        assert len(api.seen) == (3 if wait == "nan" else 1)
+
+
+def test_keeps_the_customers_own_names_and_what_the_last_call_said(fake: Any) -> None:
+    api = fake(box_with(metadata={"my_key": "a_b"}, warnings=["w"]), box_with(status="stopped", warnings=None))
+    box = client(api.url).boxes.create(metadata={"my_key": "a_b"}, secrets={"MY_KEY": "x"})
+    assert (box.metadata, box.warnings) == ({"my_key": "a_b"}, ["w"])
+    assert json.loads(api.seen[0].body) == {"metadata": {"my_key": "a_b"}, "secrets": {"MY_KEY": "x"}}
+    assert box.stop() is box
+    assert (box.status, box.warnings) == ("stopped", None)
+    assert repr(box) == "<Box text 'text' stopped>"
+
+
+def test_sends_false_and_leaves_out_what_was_not_given(fake: Any) -> None:
+    api = fake(box_with())
+    client(api.url).boxes.get("text").set_sleep(600, wake_on_visit=False)
+    assert json.loads(api.seen[1].body) == {"sleep_after_seconds": 600, "wake_on_visit": False}
+
+
+def test_makes_preview_links(fake: Any) -> None:
+    box = client(fake(box_with(preview_url_template="https://{port}-x.kookabox.app/")).url).boxes.get("text")
+    assert box.preview_url(8000) == "https://8000-x.kookabox.app/"
+    for port in (0, 65536, "80"):
+        with Fails("invalid_options"):
+            box.preview_url(port)  # type: ignore[arg-type]
+
+
+def test_waits_for_packages(fake: Any) -> None:
+    def packages(status: str, error: str | None = None) -> Answer:
+        return box_with(packages={"npm": [], "pip": ["x"], "status": status, "error": error})
+
+    api = fake(packages("installing"), packages("installing"), packages("installed"))
+    box = client(api.url).boxes.create()
+    assert box.wait_for_packages() is box
+    assert len(api.seen) == 3
+    with Fails("packages_failed"):
+        client(fake(packages("failed", "No such package")).url).boxes.create().wait_for_packages()
+    with Fails("timeout"):
+        client(fake(packages("installing")).url).boxes.create().wait_for_packages(timeout_seconds=0)
+    assert client(fake(box_with(packages=None)).url).boxes.create().wait_for_packages().packages is None
+
+
+def test_sends_files_as_they_are(fake: Any, tmp_path: Any) -> None:
+    raw = bytes(range(256)) * 1000
+    path = tmp_path / "a.bin"
+    path.write_bytes(raw)
+    for data, sent in ((raw, raw), (bytearray(raw), raw), ("h\u00e9", "h\u00e9".encode()), ("", b""), (io.BytesIO(raw), raw)):
+        api = fake()
+        client(api.url).boxes.get("text").files.write("/a b&c.txt", data)
+        assert (api.seen[1].body, api.seen[1].query) == (sent, {"path": ["/a b&c.txt"]})
+        assert api.seen[1].headers["content-type"] == "application/octet-stream"
+    # An open file, sent again from where it was after a 429.
+    api = fake(box_with(), problem(429, "rate_limited"))
+    with path.open("rb") as file:
+        file.seek(10)
+        client(api.url).boxes.get("text").files.write("/a", file)
+    assert [s.body == raw[10:] for s in api.seen[1:]] == [True, True]
+    assert int(api.seen[1].headers["content-length"]) == len(raw) - 10
+
+    # Something that can only be read once isn't sent again: half of it could be missing.
+    class Once(io.BytesIO):
+        def seekable(self) -> bool:
+            return False
+
+    api = fake(box_with(), problem(429, "rate_limited"))
+    with Fails("rate_limited", 429):
+        client(api.url).boxes.get("text").files.write("/a", Once(raw))
+    assert len(api.seen) == 2
+    assert api.seen[1].body == raw
+
+    # The output of a program, and a compressed file: sent whole, without a size known before.
+    with subprocess.Popen([sys.executable, "-c", "print('from a pipe', end='')"], stdout=subprocess.PIPE) as program:
+        api = fake()
+        client(api.url).boxes.get("text").files.write("/a", program.stdout)  # type: ignore[arg-type]
+        assert api.seen[1].body == b"from a pipe"
+    with gzip.open(tmp_path / "a.gz", "wb") as packed:
+        packed.write(raw)
+    with gzip.open(tmp_path / "a.gz", "rb") as packed:
+        api = fake()
+        client(api.url).boxes.get("text").files.write("/a", packed)  # type: ignore[arg-type]
+        assert api.seen[1].body == raw
+
+    with path.open("r", encoding="latin-1") as text:
+        with Fails("invalid_options"):
+            client(fake().url).boxes.get("text").files.write("/a", text)  # type: ignore[arg-type]
+    with Fails("invalid_options"):
+        client(fake().url).boxes.get("text").files.write("/a", 5)  # type: ignore[arg-type]
+
+
+def test_reads_files_as_they_are(fake: Any) -> None:
+    api = fake(box_with(), Answer(body=b"\xff\x00\r\n"), Answer(body="h\u00e9\r\n"), problem(200, "looks_like_an_error"))
+    files = client(api.url).boxes.get("text").files
+    assert files.read_bytes("/a") == b"\xff\x00\r\n"
+    assert files.read("/a") == "h\u00e9\r\n"
+    assert "looks_like_an_error" in files.read("/a")
+
+
+def test_closes_only_its_own_connections(fake: Any) -> None:
+    own = httpx.Client()
+    with KookaBox(KEY, base_url=fake().url, http_client=own) as kooka:
+        kooka.balance()
+    assert not own.is_closed
+    own.close()

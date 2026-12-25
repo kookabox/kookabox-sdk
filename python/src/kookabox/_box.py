@@ -1,0 +1,157 @@
+from __future__ import annotations
+
+import time
+from typing import Any, List, Literal
+from urllib.parse import quote
+
+from ._errors import KookaBoxError
+from ._http import Data, Http
+from ._types import BoxData, CommandResult, OnTimeout, SecretInfo, UploadedFile, fill, read
+
+
+class Box(BoxData):
+    """A box, with its details as they were at the last call: `box.status`, `box.name` and so on. Use `kooka.boxes` to get one."""
+
+    files: BoxFiles
+    secrets: BoxSecrets
+
+    def __init__(self, http: Http, data: dict[str, Any]) -> None:
+        self._http = http
+        fill(self, data)
+        self._path = "/v1/boxes/" + quote(self.id, safe="")
+        self.files = BoxFiles(http, self._path)
+        self.secrets = BoxSecrets(http, self._path)
+
+    def __repr__(self) -> str:
+        return f"<Box {self.id} {self.name!r} {self.status}>"
+
+    def _update(self, method: str, rest: str, body: dict[str, Any] | None = None) -> Box:
+        fill(self, self._http.json(method, self._path + rest, body=body, timeout=120))
+        return self
+
+    def run(self, command: str, *, cwd: str | None = None, timeout_seconds: int | None = None, user: Literal["sandbox", "root"] | None = None) -> CommandResult:
+        """Runs a shell command and waits until it is done. It doesn't raise when the command fails: look at `exit_code`.
+
+        cwd: the folder to run in. Default: `/workspace`.
+        timeout_seconds: stop the command after this long, up to 900. Default: 60.
+        user: default `sandbox`.
+        """
+        body = {"command": command, "cwd": cwd, "timeout_seconds": timeout_seconds, "user": user}
+        # The API stops the command. The longer time here is for when no answer comes at all.
+        return read(CommandResult, self._http.json("POST", self._path + "/exec", body=body, timeout=(timeout_seconds or 60) + 60))
+
+    def preview_url(self, port: int) -> str:
+        """The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0."""
+        if not isinstance(port, int) or not 1 <= port <= 65535:
+            raise KookaBoxError("invalid_options", "A port is a whole number from 1 to 65535.")
+        return self.preview_url_template.replace("{port}", str(port))
+
+    def wait_for_packages(self, *, timeout_seconds: float = 600) -> Box:
+        """Waits until the packages from `create()` are installed. Raises `packages_failed` when they can't be."""
+        end = time.monotonic() + timeout_seconds
+        while self.packages and self.packages.status == "installing":
+            left = end - time.monotonic()
+            if left <= 0:
+                raise KookaBoxError("timeout", f"The packages weren't installed within {timeout_seconds:g} seconds.")
+            time.sleep(min(2, left))
+            self.refresh()
+        if self.packages and self.packages.status == "failed":
+            raise KookaBoxError("packages_failed", self.packages.error or "The packages couldn't be installed.")
+        return self
+
+    def refresh(self) -> Box:
+        """Reads the box's details again."""
+        return self._update("GET", "")
+
+    def start(self) -> Box:
+        return self._update("POST", "/start")
+
+    def stop(self) -> Box:
+        """Ends the programs and keeps the files."""
+        return self._update("POST", "/stop")
+
+    def pause(self) -> Box:
+        """Freezes the programs in memory."""
+        return self._update("POST", "/pause")
+
+    def resume(self) -> Box:
+        return self._update("POST", "/resume")
+
+    def set_timeout(self, timeout_seconds: int, *, on_timeout: OnTimeout | None = None) -> Box:
+        """Ends the box after this long, whatever it is doing. `on_timeout="delete"` also removes its files."""
+        return self._update("POST", "/timeout", {"timeout_seconds": timeout_seconds, "on_timeout": on_timeout})
+
+    def remove_timeout(self) -> Box:
+        return self._update("DELETE", "/timeout")
+
+    def set_sleep(self, sleep_after_seconds: int, *, wake_on_visit: bool | None = None) -> Box:
+        """Puts the box to sleep after this long without use.
+
+        `wake_on_visit` gives visitors of a preview link a Start button, and needs a start command."""
+        return self._update("POST", "/sleep", {"sleep_after_seconds": sleep_after_seconds, "wake_on_visit": wake_on_visit})
+
+    def remove_sleep(self) -> Box:
+        return self._update("DELETE", "/sleep")
+
+    def set_start_command(self, command: str) -> Box:
+        """A command that runs each time the box starts."""
+        return self._update("POST", "/start-command", {"command": command})
+
+    def remove_start_command(self) -> Box:
+        return self._update("DELETE", "/start-command")
+
+    def restart_start_command(self) -> Box:
+        return self._update("POST", "/start-command/restart")
+
+    def start_command_output(self) -> str:
+        """The last output of the start command."""
+        return str(self._http.json("GET", self._path + "/start-command/output", timeout=60)["output"])
+
+    def set_spend_limit(self, spend_limit: float) -> Box:
+        """The most this box may cost in its whole life, in Australian dollars."""
+        return self._update("POST", "/spend-limit", {"spend_limit": spend_limit})
+
+    def remove_spend_limit(self) -> Box:
+        return self._update("DELETE", "/spend-limit")
+
+    def delete(self) -> None:
+        """Deletes the box and every file in it, for good."""
+        self._http.json("DELETE", self._path, timeout=120)
+
+
+class BoxFiles:
+    def __init__(self, http: Http, box_path: str) -> None:
+        self._http = http
+        self._path = box_path + "/files"
+
+    def read(self, path: str) -> str:
+        """Reads a text file in UTF-8. `path` is absolute, such as `/workspace/notes.txt`."""
+        return self.read_bytes(path).decode()
+
+    def read_bytes(self, path: str, *, format: Literal["tar"] | None = None) -> bytes:
+        """`format="tar"`: a whole folder as a tar archive."""
+        return self._http.send("GET", self._path, params={"path": path, "format": format}, timeout=None)[1]
+
+    def write(self, path: str, data: Data, *, format: Literal["tar"] | None = None) -> UploadedFile:
+        """Writes a file, up to 1 GB. Makes missing folders, and replaces a file that is there.
+
+        data: text, bytes, or a file opened with `open(..., "rb")`. With `format="tar"` it unpacks an archive into a folder."""
+        return read(UploadedFile, self._http.json("PUT", self._path, params={"path": path, "format": format}, data=data, timeout=None))
+
+
+class BoxSecrets:
+    """Environment variables for the programs in the box. Their values can't be read back."""
+
+    def __init__(self, http: Http, box_path: str) -> None:
+        self._http = http
+        self._path = box_path + "/secrets"
+
+    def set(self, secrets: dict[str, str]) -> List[SecretInfo]:
+        """Adds secrets, or replaces the ones with the same name. Returns the names of all of them."""
+        return [read(SecretInfo, s) for s in self._http.json("POST", self._path, body={"secrets": secrets}, timeout=60)["data"]]
+
+    def delete(self, name: str) -> None:
+        self._http.json("DELETE", self._path + "/" + quote(name, safe=""), timeout=60)
+
+    def list(self) -> List[SecretInfo]:
+        return [read(SecretInfo, s) for s in self._http.json("GET", self._path, timeout=60)["data"]]
