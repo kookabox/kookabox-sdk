@@ -8,6 +8,8 @@ Isolated Linux boxes for AI agents and code. This is the official SDK for TypeSc
 npm install kookabox
 ```
 
+Or `pnpm add kookabox`, `yarn add kookabox` or `bun add kookabox`.
+
 Make a key at [app.kookabox.dev/keys](https://app.kookabox.dev/keys) and set it as `KOOKABOX_API_KEY`. Then:
 
 ```ts
@@ -82,7 +84,7 @@ repeated when the connection fails. Making a box or running a command never is, 
 
 ## Good to know
 
-- Needs Node.js 22.12 or newer. It has no dependencies.
+- Needs Node.js 22.12 or newer, or Bun. It has no dependencies.
 - Don't use it in a browser: every visitor could read your API key. The SDK refuses to start there.
 - Version 0: names may still change.
 

@@ -1,6 +1,6 @@
 {
   "name": "kookabox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Isolated Linux boxes for AI agents and code. The official KookaBox SDK for TypeScript and JavaScript.",
   "keywords": [
     "sandbox",

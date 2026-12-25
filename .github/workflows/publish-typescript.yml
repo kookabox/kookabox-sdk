@@ -1,0 +1,38 @@
+# Sends a new version of the TypeScript SDK to npm, where it waits until a person approves it with a second factor.
+# To start it: raise the version in package.json, package-lock.json and src/version.ts, push, then push the tag typescript-v1.2.3.
+name: Publish TypeScript
+
+on:
+  push:
+    tags: ["typescript-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm trusts this workflow by name, so there is no npm key anywhere
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: The tag and the package have the same version
+        run: test "$GITHUB_REF_NAME" = "typescript-v$(node -p 'require("./package.json").version')"
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm install --global npm@11.21.3
+      - run: npm stage publish
