@@ -24,6 +24,14 @@ await box.delete();
 
 `run()` waits until the command is done. It doesn't throw when the command fails: look at `exitCode`.
 
+A command is stopped after 60 seconds, unless you give it more time, up to 900 seconds:
+
+```ts
+await box.run("npm test", { timeoutSeconds: 600 });
+```
+
+If you stop waiting, with `signal`, or if the connection is lost, the command is stopped too. Start anything longer in the background.
+
 ## Files
 
 ```ts

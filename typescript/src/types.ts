@@ -56,7 +56,7 @@ export interface CreateBoxOptions {
   sleepAfterSeconds?: number;
   /** Runs each time the box starts, such as `npm start`. */
   startCommand?: string;
-  /** Let visitors of a preview link wake the box with a Start button. */
+  /** Let visitors of a preview link wake the box with a Start button. Needs `sleepAfterSeconds` and `startCommand`. */
   wakeOnVisit?: boolean;
   /** Environment variables for the programs in the box, such as API keys. We store them encrypted. */
   secrets?: Record<string, string>;
@@ -67,7 +67,7 @@ export interface CreateBoxOptions {
 export interface RunOptions {
   /** The folder to run in. Default: `/workspace`. */
   cwd?: string;
-  /** Stop the command after this long. Default: 60. */
+  /** Stop the command after this long, up to 900. Default: 60. */
   timeoutSeconds?: number;
   /** Default: `sandbox`. */
   user?: "sandbox" | "root";

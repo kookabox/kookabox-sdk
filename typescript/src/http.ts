@@ -2,7 +2,7 @@ import { KookaBoxError } from "./errors.js";
 import { VERSION } from "./version.js";
 
 export type CallOptions = {
-  /** Stops the call. What it started in the box may go on. */
+  /** Stops the call. A command from `run()` is then stopped too. */
   signal?: AbortSignal;
 };
 type Call = CallOptions & { query?: Record<string, string | undefined>; json?: unknown; bytes?: Uint8Array | ArrayBuffer | Blob | string; timeoutMs?: number };
@@ -45,11 +45,16 @@ export class Http {
 
   async json<T>(method: string, path: string, call: Call = {}): Promise<T> {
     const res = await this.send(method, path, call);
+    let answer: { error?: { code?: unknown; message?: unknown } | null } | null;
     try {
-      return camel(await res.json()) as T;
+      answer = (await res.json()) as typeof answer;
     } catch (err) {
-      throw new KookaBoxError("connection_failed", "The answer from KookaBox couldn't be read.", res.status, { cause: err });
+      throw brokeOff(err, call, res, "The answer from KookaBox couldn't be read.");
     }
+    // The answer to a long command starts before the command is done, so a late error comes with status 200.
+    const error = answer?.error;
+    if (typeof error?.code === "string" && typeof error.message === "string") throw new KookaBoxError(error.code, error.message, res.status);
+    return camel(answer) as T;
   }
 
   async bytes(path: string, call: Call = {}): Promise<Uint8Array> {
@@ -57,7 +62,7 @@ export class Http {
     try {
       return new Uint8Array(await res.arrayBuffer());
     } catch (err) {
-      throw new KookaBoxError("connection_failed", "The connection to KookaBox was lost during the download.", res.status, { cause: err });
+      throw brokeOff(err, call, res, "The connection to KookaBox was lost during the download.");
     }
   }
 
@@ -97,6 +102,13 @@ export class Http {
       await wait(ms, signal);
     }
   }
+}
+
+/** Why an answer that had started didn't end: the caller stopped it, it took too long, or the connection was lost. */
+function brokeOff(err: unknown, { signal }: Call, res: Response, message: string): unknown {
+  if (signal?.aborted) return signal.reason;
+  if ((err as Error)?.name === "TimeoutError") return new KookaBoxError("timeout", "KookaBox didn't answer in time.", undefined, { cause: err });
+  return new KookaBoxError("connection_failed", message, res.status, { cause: err });
 }
 
 async function errorOf(res: Response): Promise<KookaBoxError> {

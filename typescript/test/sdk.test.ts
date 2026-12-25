@@ -60,6 +60,31 @@ describe("when something goes wrong", () => {
     await assert.rejects(open(fake.url).boxes.get("x"), fails("http_520", 520));
   });
 
+  it("understands the answer to a long command, which starts with spaces and may end in an error", async () => {
+    const result = JSON.stringify({ exit_code: 0, stdout: "done", stderr: "", timed_out: false });
+    const fake = await fakeApi(boxWith({}), { body: "   " + result }, { ...problem(200, "upstream_error"), body: "   " + problem(200, "upstream_error").body });
+    const box = await open(fake.url).boxes.get("text");
+    assert.equal((await box.run("sleep 60")).stdout, "done");
+    await assert.rejects(box.run("sleep 60"), fails("upstream_error", 200));
+    assert.equal(fake.seen.length, 3);
+  });
+
+  it("says why an answer that had started didn't end", async () => {
+    const stuck = { stuck: true, body: " " };
+    const fake = await fakeApi(boxWith({}), stuck, stuck);
+    const box = await open(fake.url).boxes.get("text");
+    const why = new Error("changed my mind"), stop = new AbortController();
+    setTimeout(() => stop.abort(why), 100);
+    await assert.rejects(box.run("sleep 60", { signal: stop.signal }), (err) => err === why);
+    const timeout = AbortSignal.timeout;
+    AbortSignal.timeout = () => timeout.call(AbortSignal, 100);
+    try {
+      await assert.rejects(box.run("sleep 60"), fails("timeout"));
+    } finally {
+      AbortSignal.timeout = timeout;
+    }
+  });
+
   it("repeats reading, and nothing that could happen twice", async () => {
     const reading = await fakeApi({ hangUp: true }, problem(503, "sandbox_service_unavailable", { "retry-after": "0" }));
     assert.equal((await open(reading.url).boxes.list()).length, 1);

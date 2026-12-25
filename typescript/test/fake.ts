@@ -31,7 +31,7 @@ export function sample(schema: any): any {
 }
 
 export type Seen = { method: string; path: string; query: URLSearchParams; headers: IncomingMessage["headers"]; body: string };
-type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean };
+type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean; /** Sends the body and never ends. */ stuck?: boolean };
 
 /** The real API's calls, answered with samples. `answers` come first, one for each call. */
 export async function fakeApi(...answers: Answer[]) {
@@ -47,6 +47,7 @@ export async function fakeApi(...answers: Answer[]) {
       seen.push({ method: req.method!, path: url.pathname, query: url.searchParams, headers: req.headers, body });
       const answer = answers.shift();
       if (answer?.hangUp) return void req.socket.destroy();
+      if (answer?.stuck) return void res.writeHead(200).write(answer.body);
       if (answer) return void res.writeHead(answer.status ?? 200, answer.headers).end(answer.body ?? "");
       const route = routes.find((r) => r.method === req.method && r.at.test(url.pathname));
       if (!route) return void res.writeHead(404).end();

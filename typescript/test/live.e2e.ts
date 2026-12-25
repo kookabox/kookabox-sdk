@@ -52,13 +52,14 @@ describe("the real API", () => {
     assert.deepEqual([box.timeoutSeconds, box.onTimeout], [3600, "delete"]);
     await box.removeTimeout();
     assert.equal(box.timeoutSeconds, null);
+    await box.setStartCommand("echo started; sleep 100");
     await box.setSleep(600, { wakeOnVisit: true });
     assert.deepEqual([box.sleepAfterSeconds, box.wakeOnVisit], [600, true]);
-    await box.setStartCommand("echo started; sleep 100");
     await box.restartStartCommand();
     assert.equal(box.startCommand?.command, "echo started; sleep 100");
     await new Promise((r) => setTimeout(r, 1500));
     assert.match(await box.startCommandOutput(), /started/);
+    await box.setSleep(600, { wakeOnVisit: false });
     await box.removeStartCommand();
     assert.equal(box.startCommand, null);
     assert.deepEqual((await box.secrets.set({ OTHER: "x" })).map((s) => s.name).sort(), ["OTHER", "SDK_TEST"]);
