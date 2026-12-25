@@ -1,0 +1,48 @@
+{
+  "name": "kookabox",
+  "version": "0.1.0",
+  "description": "Isolated Linux boxes for AI agents and code. The official KookaBox SDK for TypeScript and JavaScript.",
+  "keywords": [
+    "sandbox",
+    "ai",
+    "agents",
+    "linux",
+    "code-execution",
+    "kookabox"
+  ],
+  "homepage": "https://kookabox.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kookabox/kookabox-sdk.git",
+    "directory": "typescript"
+  },
+  "license": "MIT",
+  "author": "KookaBox <hello@kookabox.dev>",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "test:live": "tsx --test test/live.e2e.ts",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

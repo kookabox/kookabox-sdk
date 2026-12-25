@@ -1,0 +1,5398 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API reference",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/boxes": {
+      "get": {
+        "operationId": "boxes_list",
+        "summary": "List boxes",
+        "description": "Returns every box in your account, including stopped ones.",
+        "tags": [
+          "Boxes"
+        ],
+        "responses": {
+          "200": {
+            "description": "Your boxes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoxList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "boxes_create",
+        "summary": "Create a box",
+        "description": "Creates a box and starts it. Every field is optional.",
+        "tags": [
+          "Boxes"
+        ],
+        "responses": {
+          "201": {
+            "description": "The new box, running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "There isn't enough money for this, or the box is at its spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is at its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBox"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}": {
+      "get": {
+        "operationId": "boxes_get",
+        "summary": "Get a box",
+        "description": "Returns one box with its status, size and cost.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "boxes_delete",
+        "summary": "Delete a box",
+        "description": "Deletes the box and every file in it. This can't be undone.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box is gone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedBox"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/start": {
+      "post": {
+        "operationId": "boxes_start",
+        "summary": "Start a box",
+        "description": "Starts a stopped box. Its files are still there; programs that were running are not. A paused box is resumed.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "There isn't enough money for this, or the box is at its spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is at its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/stop": {
+      "post": {
+        "operationId": "boxes_stop",
+        "summary": "Stop a box",
+        "description": "Ends the box's programs and frees its memory. Files are kept.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, stopped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/pause": {
+      "post": {
+        "operationId": "boxes_pause",
+        "summary": "Pause a box",
+        "description": "Freezes a running box with its programs in memory. A paused box still counts towards your limits.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, paused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/resume": {
+      "post": {
+        "operationId": "boxes_resume",
+        "summary": "Resume a box",
+        "description": "Continues a paused box where it left off.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "There isn't enough money for this, or the box is at its spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/timeout": {
+      "post": {
+        "operationId": "boxes_setTimeout",
+        "summary": "Set a time limit",
+        "description": "Ends the box after `timeout_seconds`, counted from now. Call it again to give the box more time.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, with its new end time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTimeout"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "boxes_removeTimeout",
+        "summary": "Remove the time limit",
+        "description": "The box then runs until you stop it.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, without a time limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/spend-limit": {
+      "post": {
+        "operationId": "boxes_setSpendLimit",
+        "summary": "Set a spend limit",
+        "description": "Stops the box when it has cost this much in its whole life. Its files are kept. To start it again, raise or remove the limit.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, with its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSpendLimit"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "boxes_removeSpendLimit",
+        "summary": "Remove the spend limit",
+        "description": "The box can then cost any amount, as long as there is money left.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, without a spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/exec": {
+      "post": {
+        "operationId": "boxes_exec",
+        "summary": "Run a command",
+        "description": "Runs a shell command in a running box, waits for it to finish and returns its output. A failed command still returns `200`: check `exit_code`.\n\nTo leave something running, such as a web server, start it in the background: `nohup <command> > /tmp/app.log 2>&1 &`",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The command finished or ran out of time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunCommand"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/start-command": {
+      "post": {
+        "operationId": "boxes_setStartCommand",
+        "summary": "Set a start command",
+        "description": "Sets the command the box runs each time it starts, such as `npm start`, in `/workspace`. If the box is running, the command runs right away, and the program of the old command ends first.\n\nAfter a crash it runs again. After 5 crashes in 10 minutes it stays off, with the status `failed`. A command that ends without an error is `finished` and isn't run again until the box starts or you restart the command.\n\nAnyone who can see the box can read the command, so don't put keys in it.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, with its start command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetStartCommand"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "boxes_removeStartCommand",
+        "summary": "Remove the start command",
+        "description": "Ends the command's program and forgets the command. The box keeps running. Visitors can no longer wake it.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, without a start command.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/start-command/restart": {
+      "post": {
+        "operationId": "boxes_restartStartCommand",
+        "summary": "Restart the start command",
+        "description": "Ends the command's program and runs the command again, for example after you changed your code, or when its status is `failed`. A sleeping box wakes up.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "There isn't enough money for this, or the box is at its spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is at its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/start-command/output": {
+      "get": {
+        "operationId": "boxes_getStartOutput",
+        "summary": "Read the start command's output",
+        "description": "Returns the last of what the command wrote, about 1 MB at most. The box must be running: this doesn't wake a sleeping one.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The output.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartOutput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/sleep": {
+      "post": {
+        "operationId": "boxes_setSleep",
+        "summary": "Set auto sleep",
+        "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its start command then runs again.\n\nWith `wake_on_visit`, a visitor of the sleeping box sees a page with a Start button. Opening the page alone doesn't wake the box. A webhook can't press a button, so a box that receives them shouldn't sleep.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, with its sleep time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSleep"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "boxes_removeSleep",
+        "summary": "Turn auto sleep off",
+        "description": "The box then stays on until you stop it, and visitors no longer need to wake it.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, without a sleep time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/secrets": {
+      "get": {
+        "operationId": "boxes_listSecrets",
+        "summary": "List the secrets",
+        "description": "Returns the names of the box's secrets, and when each was last set. Never the values: if you lost one, set it again.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The names.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "boxes_setSecrets",
+        "summary": "Set secrets",
+        "description": "Adds keys and passwords for the programs in the box, or replaces them. The start command, your commands and new terminals get them as environment variables. In a running box, the start command restarts once to get them. A sleeping box isn't woken.\n\nWe store them encrypted. Every program in the box can read them, and so can anyone who can run commands there. Installing `packages` doesn't get them.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The names of all secrets of the box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is at its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSecrets"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/secrets/{name}": {
+      "delete": {
+        "operationId": "boxes_deleteSecret",
+        "summary": "Delete a secret",
+        "description": "Deletes the secret. In a running box, the start command restarts once without it.",
+        "tags": [
+          "Boxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The secret's name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The secret is deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedSecret"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is at its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/domains": {
+      "get": {
+        "operationId": "domains_list",
+        "summary": "List domains",
+        "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nReturns your connected domains, with their DNS records and the names under them.",
+        "tags": [
+          "Domains"
+        ],
+        "responses": {
+          "200": {
+            "description": "Your domains.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "domains_add",
+        "summary": "Connect a domain",
+        "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nReturns the two DNS records to add at your DNS provider. Then check them. See [Use your own domain](/guides/custom-domains).",
+        "tags": [
+          "Domains"
+        ],
+        "responses": {
+          "201": {
+            "description": "The domain, with the records to add.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Domain"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Custom domains come with your first top-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account has as many domains or names as it can have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDomain"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/domains/{id}/check": {
+      "post": {
+        "operationId": "domains_check",
+        "summary": "Check a domain's records",
+        "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nLooks for both DNS records now. The domain is `connected` once we have seen the TXT record.",
+        "tags": [
+          "Domains"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The domain's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The domain, with what we found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Domain"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Custom domains come with your first top-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such domain, name or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The domain or the name isn't ready: `domain_not_connected`, `name_not_pointed` or `domain_taken`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/domains/{id}": {
+      "delete": {
+        "operationId": "domains_remove",
+        "summary": "Disconnect a domain",
+        "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nDisconnects the domain and takes every name under it offline. Your boxes aren't touched.",
+        "tags": [
+          "Domains"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The domain's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[a-f0-9]{24}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The domain is disconnected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDomain"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such domain, name or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/domains/{id}/names/{name}": {
+      "put": {
+        "operationId": "domains_setName",
+        "summary": "Show a box at a name",
+        "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nMakes a name such as `client1.example.com` show a port of a box, or points a name you have at another box. A new name works after a few minutes, when its `status` is `active`. Anyone can open it, without our warning page.",
+        "tags": [
+          "Domains"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The domain's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The part before your domain: letters, numbers and hyphens.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainName"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Custom domains come with your first top-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account has as many domains or names as it can have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such domain, name or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The domain or the name isn't ready: `domain_not_connected`, `name_not_pointed` or `domain_taken`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDomainName"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "domains_removeName",
+        "summary": "Delete a name",
+        "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nTakes the name offline. Its box isn't touched.",
+        "tags": [
+          "Domains"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The domain's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^dom_[a-f0-9]{24}$"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The part before your domain: letters, numbers and hyphens.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The name is deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDomainName"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such domain, name or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/boxes/{id}/files": {
+      "get": {
+        "operationId": "files_download",
+        "summary": "Download a file",
+        "description": "Returns the file's bytes. The box must be running.",
+        "tags": [
+          "Files"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "description": "Where the file is in the box. A path that doesn't start with `/` is under `/workspace`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Set to `tar` to download a folder as a tar archive.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/V1BoxesIdFilesGetParametersFormat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file, or a tar archive with `format=tar`.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "files_upload",
+        "summary": "Upload a file",
+        "description": "Writes the request body to a file, up to 1 GB. Missing folders are created and an existing file is replaced. The box must be running.",
+        "tags": [
+          "Files"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The box's id.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "description": "Where the file is in the box. A path that doesn't start with `/` is under `/workspace`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Set to `tar` to unpack a tar archive into the folder at `path`.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/V1BoxesIdFilesPutParametersFormat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file is written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedFile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/images": {
+      "get": {
+        "operationId": "images_list",
+        "summary": "List images",
+        "description": "Returns every image a box can start from. See the [image marketplace](/good-to-know/image-marketplace).",
+        "tags": [
+          "Images"
+        ],
+        "responses": {
+          "200": {
+            "description": "The images.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/images/{name}": {
+      "get": {
+        "operationId": "images_get",
+        "summary": "Get an image",
+        "description": "Returns one image with its tools and versions.",
+        "tags": [
+          "Images"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "The image's name.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/v1/balance": {
+      "get": {
+        "operationId": "balance_get",
+        "summary": "Get your balance",
+        "description": "Returns what is left to spend. Adding money and changing the card only work in the dashboard. See [Check your costs](/guides/check-your-costs).",
+        "tags": [
+          "Balance"
+        ],
+        "responses": {
+          "200": {
+            "description": "The balance.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Balance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Boxes",
+      "description": "Create boxes, run commands in them, and stop or delete them."
+    },
+    {
+      "name": "Domains",
+      "description": "Show boxes at names under your own domain."
+    },
+    {
+      "name": "Files",
+      "description": "Move files in and out of a box."
+    },
+    {
+      "name": "Images",
+      "description": "See what a box can start from."
+    },
+    {
+      "name": "Balance",
+      "description": "See what is left to spend."
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://api.kookabox.dev",
+      "description": "https://api.kookabox.dev"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "BoxListDataItemsStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "paused",
+          "sleeping",
+          "stopped",
+          "blocked",
+          "unreachable"
+        ],
+        "description": "`paused` keeps programs frozen in memory. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept and its programs have ended.",
+        "title": "BoxListDataItemsStatus"
+      },
+      "BoxListDataItemsResources": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "number",
+            "format": "double",
+            "description": "vCPUs."
+          },
+          "memory_mb": {
+            "type": "integer"
+          },
+          "disk_mb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "`null` when no disk limit is set."
+          }
+        },
+        "required": [
+          "cpu",
+          "memory_mb",
+          "disk_mb"
+        ],
+        "title": "BoxListDataItemsResources"
+      },
+      "BoxListDataItemsPackagesStatus": {
+        "type": "string",
+        "enum": [
+          "installing",
+          "installed",
+          "failed"
+        ],
+        "description": "The box already works while this is `installing`.",
+        "title": "BoxListDataItemsPackagesStatus"
+      },
+      "BoxListDataItemsPackages": {
+        "type": "object",
+        "properties": {
+          "npm": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pip": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/BoxListDataItemsPackagesStatus",
+            "description": "The box already works while this is `installing`."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the installation failed. The box still exists, so you can fix it there."
+          }
+        },
+        "required": [
+          "npm",
+          "pip",
+          "status",
+          "error"
+        ],
+        "description": "The packages you asked for when you created the box, or `null`. Packages added later aren't listed.",
+        "title": "BoxListDataItemsPackages"
+      },
+      "BoxListDataItemsOnTimeout": {
+        "type": "string",
+        "enum": [
+          "stop",
+          "delete"
+        ],
+        "description": "What happens when the time is up. `null` without a time limit.",
+        "title": "BoxListDataItemsOnTimeout"
+      },
+      "BoxListDataItemsStartCommandStatus": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "running",
+          "finished",
+          "failed"
+        ],
+        "description": "`waiting`: it runs in a moment, or once the packages are installed. `finished`: it ended without an error and isn't run again. `failed`: it crashed 5 times in 10 minutes, or the packages weren't installed. `null` while the box is off.",
+        "title": "BoxListDataItemsStartCommandStatus"
+      },
+      "BoxListDataItemsStartCommand": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxListDataItemsStartCommandStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`waiting`: it runs in a moment, or once the packages are installed. `finished`: it ended without an error and isn't run again. `failed`: it crashed 5 times in 10 minutes, or the packages weren't installed. `null` while the box is off."
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The exit code from the last time it ended."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "command",
+          "status",
+          "exit_code",
+          "error"
+        ],
+        "description": "The command the box runs each time it starts, or `null`.",
+        "title": "BoxListDataItemsStartCommand"
+      },
+      "BoxListDataItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The box's id."
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "box"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/BoxListDataItemsStatus",
+            "description": "`paused` keeps programs frozen in memory. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept and its programs have ended."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "resources": {
+            "$ref": "#/components/schemas/BoxListDataItemsResources"
+          },
+          "image": {
+            "type": "string",
+            "description": "The image it was made from."
+          },
+          "image_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version of that image, a date. A box keeps its version; new boxes get the newest."
+          },
+          "packages": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxListDataItemsPackages"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The packages you asked for when you created the box, or `null`. Packages added later aren't listed."
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "When the box was created, in Unix seconds."
+          },
+          "timeout_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The box's time limit, or `null` when it has none."
+          },
+          "on_timeout": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxListDataItemsOnTimeout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What happens when the time is up. `null` without a time limit."
+          },
+          "expires_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the time is up, in Unix seconds. `null` without a time limit, and while the box is stopped."
+          },
+          "sleep_after_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "After how many seconds without use the box falls asleep, or `null` when it never does."
+          },
+          "slept_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the box fell asleep, in Unix seconds. `null` unless its status is `sleeping`."
+          },
+          "wake_on_visit": {
+            "type": "boolean",
+            "description": "Whether a visitor can wake the box with a Start button while it sleeps."
+          },
+          "start_command": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxListDataItemsStartCommand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The command the box runs each time it starts, or `null`."
+          },
+          "price_per_hour": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What the box costs an hour while it is running or paused, in Australian dollars. `null` while boxes are free, as they are during the preview."
+          },
+          "cost_so_far": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What running the box has cost since it was created, in Australian dollars, without disk. Every started minute counts. A start or a stop can take a minute to show. `null` while boxes are free, as they are during the preview."
+          },
+          "spend_limit": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The most the box may cost in its whole life, in Australian dollars, without disk. `null` for no limit."
+          },
+          "preview_url_template": {
+            "type": "string",
+            "description": "The address of a web server in the box. Replace `{port}` with its port. Anyone with the link can open it."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present when part of the request couldn't be applied."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "name",
+          "metadata",
+          "resources",
+          "image",
+          "image_version",
+          "packages",
+          "created_at",
+          "timeout_seconds",
+          "on_timeout",
+          "expires_at",
+          "sleep_after_seconds",
+          "slept_at",
+          "wake_on_visit",
+          "start_command",
+          "price_per_hour",
+          "cost_so_far",
+          "spend_limit",
+          "preview_url_template"
+        ],
+        "title": "BoxListDataItems"
+      },
+      "BoxList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BoxListDataItems"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ],
+        "title": "BoxList"
+      },
+      "ErrorError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "A stable code to check in your program."
+          },
+          "message": {
+            "type": "string",
+            "description": "What went wrong, for a person to read. The wording can change."
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorError"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorError"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "Error"
+      },
+      "CreateBoxPackages": {
+        "type": "object",
+        "properties": {
+          "npm": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(@[a-z0-9~][a-z0-9._~-]*\\/)?[a-z0-9~][a-z0-9._~-]*(@[A-Za-z0-9^~][A-Za-z0-9._+~-]*)?$",
+              "maxLength": 200
+            },
+            "description": "Packages from npm, installed globally. Add a version with `@`: `typescript@5`."
+          },
+          "pip": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?(\\[[a-z0-9._,-]+\\])?((==|~=|!=|>=|<=|>|<)[a-z0-9.*+!_-]+(,(==|~=|!=|>=|<=|>|<)[a-z0-9.*+!_-]+)*)?$",
+              "maxLength": 200
+            },
+            "description": "Packages from PyPI, installed for the system's Python. Add a version with `==`: `pandas==3.1.2`."
+          }
+        },
+        "description": "Optional. Packages to install once the box runs, up to 20 of each kind. The box is returned at once; its `packages.status` says when they are ready.",
+        "title": "CreateBoxPackages"
+      },
+      "CreateBoxResources": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0.25,
+            "maximum": 4,
+            "description": "vCPUs. Default 1."
+          },
+          "memory_mb": {
+            "type": "integer",
+            "minimum": 256,
+            "maximum": 8192,
+            "description": "Memory in MB. Default 1024."
+          },
+          "disk_mb": {
+            "type": "integer",
+            "minimum": 512,
+            "maximum": 102400,
+            "description": "Disk in MB. Default 1024. If the limit can't be applied, the box is still created and `warnings` says so."
+          }
+        },
+        "description": "The size of the box. In the free preview, a box can have up to 1 vCPU, 2048 MB of memory and 5120 MB of disk.",
+        "title": "CreateBoxResources"
+      },
+      "CreateBoxOnTimeout": {
+        "type": "string",
+        "enum": [
+          "stop",
+          "delete"
+        ],
+        "description": "What happens when the time is up. `stop` keeps the files and is the default. `delete` removes the box and its files for good.",
+        "title": "CreateBoxOnTimeout"
+      },
+      "CreateBox": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "A name for you to recognise the box by. Names don't have to be unique."
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Your own labels, up to 50. Keys can have 100 characters and values 1,000."
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Optional. What the box starts from, such as `browser`. Without it, the box starts from `base`: Ubuntu with the usual tools. Add a version to always get the same one: `browser@2026-12-21`."
+          },
+          "packages": {
+            "$ref": "#/components/schemas/CreateBoxPackages",
+            "description": "Optional. Packages to install once the box runs, up to 20 of each kind. The box is returned at once; its `packages.status` says when they are ready."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/CreateBoxResources",
+            "description": "The size of the box. In the free preview, a box can have up to 1 vCPU, 2048 MB of memory and 5120 MB of disk."
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 31536000,
+            "description": "Optional. End the box after this many seconds, at least 60, whatever it is doing. Starting or resuming it gives it the full time again. Without it, the box runs until you stop it."
+          },
+          "on_timeout": {
+            "$ref": "#/components/schemas/CreateBoxOnTimeout",
+            "description": "What happens when the time is up. `stop` keeps the files and is the default. `delete` removes the box and its files for good."
+          },
+          "sleep_after_seconds": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 86400,
+            "description": "Optional. Put the box to sleep after this many seconds without use, from 300 to 86400. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot, doesn't count as use."
+          },
+          "start_command": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Optional. A command the box runs each time it starts, such as `npm start`, in `/workspace`. After a crash it runs again. With `packages`, it waits until they are installed. Anyone who can see the box can read it, so put keys in `secrets` instead."
+          },
+          "wake_on_visit": {
+            "type": "boolean",
+            "description": "Optional. Let visitors wake the box while it sleeps. They see a page with a Start button; opening the page alone doesn't wake it. Needs `sleep_after_seconds` and `start_command`. A webhook can't press a button, so a box that receives them shouldn't sleep. Then only visits from a browser count as use, so an API that only programs call can fall asleep between requests."
+          },
+          "secrets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional. Keys and passwords for the programs in the box, as environment variables: `{\"OPENAI_API_KEY\": \"...\"}`. Up to 50, and 32 KB together. We store them encrypted, and the API never sends a value back."
+          },
+          "spend_limit": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0.01,
+            "maximum": 10000,
+            "description": "Optional. The most this box may cost in its whole life, in Australian dollars, without disk. At the limit it stops and keeps its files. Does nothing while boxes are free."
+          }
+        },
+        "title": "CreateBox"
+      },
+      "BoxStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "paused",
+          "sleeping",
+          "stopped",
+          "blocked",
+          "unreachable"
+        ],
+        "description": "`paused` keeps programs frozen in memory. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept and its programs have ended.",
+        "title": "BoxStatus"
+      },
+      "BoxResources": {
+        "type": "object",
+        "properties": {
+          "cpu": {
+            "type": "number",
+            "format": "double",
+            "description": "vCPUs."
+          },
+          "memory_mb": {
+            "type": "integer"
+          },
+          "disk_mb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "`null` when no disk limit is set."
+          }
+        },
+        "required": [
+          "cpu",
+          "memory_mb",
+          "disk_mb"
+        ],
+        "title": "BoxResources"
+      },
+      "BoxPackagesStatus": {
+        "type": "string",
+        "enum": [
+          "installing",
+          "installed",
+          "failed"
+        ],
+        "description": "The box already works while this is `installing`.",
+        "title": "BoxPackagesStatus"
+      },
+      "BoxPackages": {
+        "type": "object",
+        "properties": {
+          "npm": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pip": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/BoxPackagesStatus",
+            "description": "The box already works while this is `installing`."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the installation failed. The box still exists, so you can fix it there."
+          }
+        },
+        "required": [
+          "npm",
+          "pip",
+          "status",
+          "error"
+        ],
+        "description": "The packages you asked for when you created the box, or `null`. Packages added later aren't listed.",
+        "title": "BoxPackages"
+      },
+      "BoxOnTimeout": {
+        "type": "string",
+        "enum": [
+          "stop",
+          "delete"
+        ],
+        "description": "What happens when the time is up. `null` without a time limit.",
+        "title": "BoxOnTimeout"
+      },
+      "BoxStartCommandStatus": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "running",
+          "finished",
+          "failed"
+        ],
+        "description": "`waiting`: it runs in a moment, or once the packages are installed. `finished`: it ended without an error and isn't run again. `failed`: it crashed 5 times in 10 minutes, or the packages weren't installed. `null` while the box is off.",
+        "title": "BoxStartCommandStatus"
+      },
+      "BoxStartCommand": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "status": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxStartCommandStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`waiting`: it runs in a moment, or once the packages are installed. `finished`: it ended without an error and isn't run again. `failed`: it crashed 5 times in 10 minutes, or the packages weren't installed. `null` while the box is off."
+          },
+          "exit_code": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The exit code from the last time it ended."
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "command",
+          "status",
+          "exit_code",
+          "error"
+        ],
+        "description": "The command the box runs each time it starts, or `null`.",
+        "title": "BoxStartCommand"
+      },
+      "Box": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The box's id."
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "box"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/BoxStatus",
+            "description": "`paused` keeps programs frozen in memory. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept and its programs have ended."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "resources": {
+            "$ref": "#/components/schemas/BoxResources"
+          },
+          "image": {
+            "type": "string",
+            "description": "The image it was made from."
+          },
+          "image_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The version of that image, a date. A box keeps its version; new boxes get the newest."
+          },
+          "packages": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxPackages"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The packages you asked for when you created the box, or `null`. Packages added later aren't listed."
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "When the box was created, in Unix seconds."
+          },
+          "timeout_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The box's time limit, or `null` when it has none."
+          },
+          "on_timeout": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxOnTimeout"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What happens when the time is up. `null` without a time limit."
+          },
+          "expires_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the time is up, in Unix seconds. `null` without a time limit, and while the box is stopped."
+          },
+          "sleep_after_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "After how many seconds without use the box falls asleep, or `null` when it never does."
+          },
+          "slept_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "When the box fell asleep, in Unix seconds. `null` unless its status is `sleeping`."
+          },
+          "wake_on_visit": {
+            "type": "boolean",
+            "description": "Whether a visitor can wake the box with a Start button while it sleeps."
+          },
+          "start_command": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxStartCommand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The command the box runs each time it starts, or `null`."
+          },
+          "price_per_hour": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What the box costs an hour while it is running or paused, in Australian dollars. `null` while boxes are free, as they are during the preview."
+          },
+          "cost_so_far": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What running the box has cost since it was created, in Australian dollars, without disk. Every started minute counts. A start or a stop can take a minute to show. `null` while boxes are free, as they are during the preview."
+          },
+          "spend_limit": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "The most the box may cost in its whole life, in Australian dollars, without disk. `null` for no limit."
+          },
+          "preview_url_template": {
+            "type": "string",
+            "description": "The address of a web server in the box. Replace `{port}` with its port. Anyone with the link can open it."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present when part of the request couldn't be applied."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "status",
+          "name",
+          "metadata",
+          "resources",
+          "image",
+          "image_version",
+          "packages",
+          "created_at",
+          "timeout_seconds",
+          "on_timeout",
+          "expires_at",
+          "sleep_after_seconds",
+          "slept_at",
+          "wake_on_visit",
+          "start_command",
+          "price_per_hour",
+          "cost_so_far",
+          "spend_limit",
+          "preview_url_template"
+        ],
+        "title": "Box"
+      },
+      "DeletedBox": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "box"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "deleted"
+        ],
+        "title": "DeletedBox"
+      },
+      "SetTimeoutOnTimeout": {
+        "type": "string",
+        "enum": [
+          "stop",
+          "delete"
+        ],
+        "description": "What happens when the time is up: `stop` keeps the files, `delete` removes the box for good. Without it, the box keeps what it had, or gets `stop`.",
+        "title": "SetTimeoutOnTimeout"
+      },
+      "SetTimeout": {
+        "type": "object",
+        "properties": {
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 31536000,
+            "description": "End the box this many seconds from now, at least 60. For a stopped box, the time starts when it does."
+          },
+          "on_timeout": {
+            "$ref": "#/components/schemas/SetTimeoutOnTimeout",
+            "description": "What happens when the time is up: `stop` keeps the files, `delete` removes the box for good. Without it, the box keeps what it had, or gets `stop`."
+          }
+        },
+        "required": [
+          "timeout_seconds"
+        ],
+        "title": "SetTimeout"
+      },
+      "SetSpendLimit": {
+        "type": "object",
+        "properties": {
+          "spend_limit": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0.01,
+            "maximum": 10000,
+            "description": "The most the box may cost in its whole life, in Australian dollars, without disk. What it has cost already counts."
+          }
+        },
+        "required": [
+          "spend_limit"
+        ],
+        "title": "SetSpendLimit"
+      },
+      "RunCommandUser": {
+        "type": "string",
+        "enum": [
+          "sandbox",
+          "root"
+        ],
+        "description": "Who runs the command. Default `sandbox`. `root` can change system files, but has no other special rights: `apt` doesn't work in a box.",
+        "title": "RunCommandUser"
+      },
+      "RunCommand": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The command, run by a shell in the box."
+          },
+          "cwd": {
+            "type": "string",
+            "description": "Absolute path of the folder to run in. Default `/workspace`."
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900,
+            "description": "Stop the command after this many seconds. Default 60."
+          },
+          "user": {
+            "$ref": "#/components/schemas/RunCommandUser",
+            "description": "Who runs the command. Default `sandbox`. `root` can change system files, but has no other special rights: `apt` doesn't work in a box."
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "title": "RunCommand"
+      },
+      "CommandResult": {
+        "type": "object",
+        "properties": {
+          "exit_code": {
+            "type": "integer",
+            "description": "The command's exit code. `0` usually means it worked."
+          },
+          "stdout": {
+            "type": "string"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "timed_out": {
+            "type": "boolean",
+            "description": "`true` when the command was stopped because it ran past `timeout_seconds`."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "`true` when stdout or stderr was longer than 4 MB and the rest was dropped."
+          }
+        },
+        "required": [
+          "exit_code",
+          "stdout",
+          "stderr",
+          "timed_out"
+        ],
+        "title": "CommandResult"
+      },
+      "SetStartCommand": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "The command to run each time the box starts. If the box is running, it runs right away, and the program of the old command ends first."
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "title": "SetStartCommand"
+      },
+      "StartOutput": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "start_output"
+            ]
+          },
+          "output": {
+            "type": "string",
+            "description": "The last of what the command wrote, about 1 MB at most."
+          }
+        },
+        "required": [
+          "object",
+          "output"
+        ],
+        "title": "StartOutput"
+      },
+      "SetSleep": {
+        "type": "object",
+        "properties": {
+          "sleep_after_seconds": {
+            "type": "integer",
+            "minimum": 300,
+            "maximum": 86400,
+            "description": "Put the box to sleep after this many seconds without use, from 300 to 86400."
+          },
+          "wake_on_visit": {
+            "type": "boolean",
+            "description": "Let visitors wake the box with a Start button while it sleeps. Needs a start command. Then only visits from a browser count as use, so an API that only programs call can fall asleep between requests. Without it, this stays as it was."
+          }
+        },
+        "required": [
+          "sleep_after_seconds"
+        ],
+        "title": "SetSleep"
+      },
+      "SecretListDataItems": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "secret"
+            ]
+          },
+          "updated_at": {
+            "type": "integer",
+            "description": "When it was last set, in Unix seconds."
+          }
+        },
+        "required": [
+          "name",
+          "object",
+          "updated_at"
+        ],
+        "title": "SecretListDataItems"
+      },
+      "SecretList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecretListDataItems"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ],
+        "title": "SecretList"
+      },
+      "SetSecrets": {
+        "type": "object",
+        "properties": {
+          "secrets": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The secrets to add or replace, as names and values. Others stay as they are. Names have letters, digits and `_`. `PATH`, `HOME` and names that start with `KOOKA_` aren't allowed."
+          }
+        },
+        "required": [
+          "secrets"
+        ],
+        "title": "SetSecrets"
+      },
+      "DeletedSecret": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "secret"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "object",
+          "deleted"
+        ],
+        "title": "DeletedSecret"
+      },
+      "DomainListDataItemsStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "connected"
+        ],
+        "description": "`connected` once we have seen the TXT record.",
+        "title": "DomainListDataItemsStatus"
+      },
+      "DomainListDataItemsRecordsItemsType": {
+        "type": "string",
+        "enum": [
+          "TXT",
+          "CNAME"
+        ],
+        "title": "DomainListDataItemsRecordsItemsType"
+      },
+      "DomainListDataItemsRecordsItems": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DomainListDataItemsRecordsItemsType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "found": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether we saw it when we last looked. `null` when we haven't looked yet."
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value",
+          "found"
+        ],
+        "title": "DomainListDataItemsRecordsItems"
+      },
+      "DomainListDataItemsNamesItemsStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "failed"
+        ],
+        "description": "`pending` while its certificate is being made, which takes a few minutes. `active` when it works.",
+        "title": "DomainListDataItemsNamesItemsStatus"
+      },
+      "DomainListDataItemsNamesItems": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain_name"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The part before your domain, such as `client1`."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The whole name, such as `client1.example.com`."
+          },
+          "url": {
+            "type": "string"
+          },
+          "box_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The box it shows. `null` once that box is deleted: visitors then see that there is nothing here."
+          },
+          "port": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DomainListDataItemsNamesItemsStatus",
+            "description": "`pending` while its certificate is being made, which takes a few minutes. `active` when it works."
+          }
+        },
+        "required": [
+          "object",
+          "name",
+          "hostname",
+          "url",
+          "box_id",
+          "port",
+          "status"
+        ],
+        "title": "DomainListDataItemsNamesItems"
+      },
+      "DomainListDataItems": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DomainListDataItemsStatus",
+            "description": "`connected` once we have seen the TXT record."
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainListDataItemsRecordsItems"
+            },
+            "description": "The two DNS records to add at your DNS provider. Keep both."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainListDataItemsNamesItems"
+            }
+          },
+          "created_at": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "status",
+          "records",
+          "names",
+          "created_at"
+        ],
+        "title": "DomainListDataItems"
+      },
+      "DomainList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainListDataItems"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ],
+        "title": "DomainList"
+      },
+      "AddDomain": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "Your domain, such as `example.com`, or a part of it, such as `demo.example.com`."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AddDomain"
+      },
+      "DomainStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "connected"
+        ],
+        "description": "`connected` once we have seen the TXT record.",
+        "title": "DomainStatus"
+      },
+      "DomainRecordsItemsType": {
+        "type": "string",
+        "enum": [
+          "TXT",
+          "CNAME"
+        ],
+        "title": "DomainRecordsItemsType"
+      },
+      "DomainRecordsItems": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DomainRecordsItemsType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "found": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether we saw it when we last looked. `null` when we haven't looked yet."
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value",
+          "found"
+        ],
+        "title": "DomainRecordsItems"
+      },
+      "DomainNamesItemsStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "failed"
+        ],
+        "description": "`pending` while its certificate is being made, which takes a few minutes. `active` when it works.",
+        "title": "DomainNamesItemsStatus"
+      },
+      "DomainNamesItems": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain_name"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The part before your domain, such as `client1`."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The whole name, such as `client1.example.com`."
+          },
+          "url": {
+            "type": "string"
+          },
+          "box_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The box it shows. `null` once that box is deleted: visitors then see that there is nothing here."
+          },
+          "port": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DomainNamesItemsStatus",
+            "description": "`pending` while its certificate is being made, which takes a few minutes. `active` when it works."
+          }
+        },
+        "required": [
+          "object",
+          "name",
+          "hostname",
+          "url",
+          "box_id",
+          "port",
+          "status"
+        ],
+        "title": "DomainNamesItems"
+      },
+      "Domain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DomainStatus",
+            "description": "`connected` once we have seen the TXT record."
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainRecordsItems"
+            },
+            "description": "The two DNS records to add at your DNS provider. Keep both."
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DomainNamesItems"
+            }
+          },
+          "created_at": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "status",
+          "records",
+          "names",
+          "created_at"
+        ],
+        "title": "Domain"
+      },
+      "DeletedDomain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "deleted"
+        ],
+        "title": "DeletedDomain"
+      },
+      "SetDomainName": {
+        "type": "object",
+        "properties": {
+          "box_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{6,64}$",
+            "description": "The box to show."
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "The port the app in the box listens on. It must listen on `0.0.0.0`."
+          }
+        },
+        "required": [
+          "box_id",
+          "port"
+        ],
+        "title": "SetDomainName"
+      },
+      "DomainNameStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "failed"
+        ],
+        "description": "`pending` while its certificate is being made, which takes a few minutes. `active` when it works.",
+        "title": "DomainNameStatus"
+      },
+      "DomainName": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain_name"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The part before your domain, such as `client1`."
+          },
+          "hostname": {
+            "type": "string",
+            "description": "The whole name, such as `client1.example.com`."
+          },
+          "url": {
+            "type": "string"
+          },
+          "box_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The box it shows. `null` once that box is deleted: visitors then see that there is nothing here."
+          },
+          "port": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DomainNameStatus",
+            "description": "`pending` while its certificate is being made, which takes a few minutes. `active` when it works."
+          }
+        },
+        "required": [
+          "object",
+          "name",
+          "hostname",
+          "url",
+          "box_id",
+          "port",
+          "status"
+        ],
+        "title": "DomainName"
+      },
+      "DeletedDomainName": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "domain_name"
+            ]
+          },
+          "deleted": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "object",
+          "deleted"
+        ],
+        "title": "DeletedDomainName"
+      },
+      "V1BoxesIdFilesGetParametersFormat": {
+        "type": "string",
+        "enum": [
+          "tar"
+        ],
+        "title": "V1BoxesIdFilesGetParametersFormat"
+      },
+      "V1BoxesIdFilesPutParametersFormat": {
+        "type": "string",
+        "enum": [
+          "tar"
+        ],
+        "title": "V1BoxesIdFilesPutParametersFormat"
+      },
+      "UploadedFile": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The absolute path the file was written to, or the folder the archive was unpacked into."
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bytes received."
+          },
+          "entries": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many entries were unpacked. Only for `format=tar`."
+          }
+        },
+        "required": [
+          "path",
+          "size"
+        ],
+        "title": "UploadedFile"
+      },
+      "ImageListDataItemsToolsItems": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "ImageListDataItemsToolsItems"
+      },
+      "ImageListDataItemsVersionsItemsStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "retired",
+          "blocked"
+        ],
+        "description": "Only `available` versions work for new boxes. `blocked` means withdrawn for a security reason.",
+        "title": "ImageListDataItemsVersionsItemsStatus"
+      },
+      "ImageListDataItemsVersionsItems": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageListDataItemsVersionsItemsStatus",
+            "description": "Only `available` versions work for new boxes. `blocked` means withdrawn for a security reason."
+          },
+          "notes": {
+            "type": "string",
+            "description": "What changed."
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "notes"
+        ],
+        "title": "ImageListDataItemsVersionsItems"
+      },
+      "ImageListDataItems": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Send this as `image` when you create a box."
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "image"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Who makes the image."
+          },
+          "version": {
+            "type": "string",
+            "description": "The newest version, a date. New boxes get it unless you ask for another."
+          },
+          "size_mb": {
+            "type": "integer"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageListDataItemsToolsItems"
+            },
+            "description": "The main tools in the newest version."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageListDataItemsVersionsItems"
+            },
+            "description": "Every version, newest first."
+          }
+        },
+        "required": [
+          "name",
+          "object",
+          "title",
+          "description",
+          "publisher",
+          "version",
+          "size_mb",
+          "tools",
+          "versions"
+        ],
+        "title": "ImageListDataItems"
+      },
+      "ImageList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageListDataItems"
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ],
+        "title": "ImageList"
+      },
+      "ImageToolsItems": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "title": "ImageToolsItems"
+      },
+      "ImageVersionsItemsStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "retired",
+          "blocked"
+        ],
+        "description": "Only `available` versions work for new boxes. `blocked` means withdrawn for a security reason.",
+        "title": "ImageVersionsItemsStatus"
+      },
+      "ImageVersionsItems": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ImageVersionsItemsStatus",
+            "description": "Only `available` versions work for new boxes. `blocked` means withdrawn for a security reason."
+          },
+          "notes": {
+            "type": "string",
+            "description": "What changed."
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "notes"
+        ],
+        "title": "ImageVersionsItems"
+      },
+      "Image": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Send this as `image` when you create a box."
+          },
+          "object": {
+            "type": "string",
+            "enum": [
+              "image"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string",
+            "description": "Who makes the image."
+          },
+          "version": {
+            "type": "string",
+            "description": "The newest version, a date. New boxes get it unless you ask for another."
+          },
+          "size_mb": {
+            "type": "integer"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageToolsItems"
+            },
+            "description": "The main tools in the newest version."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageVersionsItems"
+            },
+            "description": "Every version, newest first."
+          }
+        },
+        "required": [
+          "name",
+          "object",
+          "title",
+          "description",
+          "publisher",
+          "version",
+          "size_mb",
+          "tools",
+          "versions"
+        ],
+        "title": "Image"
+      },
+      "Balance": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "balance"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "aud"
+            ],
+            "description": "Australian dollars."
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What is left to spend: `trial` and `paid` together. `null` while boxes are free, as they are during the preview."
+          },
+          "trial": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What is left of the trial credit. `null` while boxes are free, as they are during the preview."
+          },
+          "paid": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "What is left of the money you added. `null` while boxes are free, as they are during the preview."
+          }
+        },
+        "required": [
+          "object",
+          "currency",
+          "total",
+          "trial",
+          "paid"
+        ],
+        "title": "Balance"
+      }
+    },
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An API key from https://app.kookabox.dev/keys, as `Authorization: Bearer kb_live_...`."
+      }
+    }
+  }
+}

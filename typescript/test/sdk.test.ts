@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { inspect } from "node:util";
+import { describe, it } from "node:test";
+import { KookaBox, KookaBoxError, VERSION } from "../src/index.js";
+import { api, fakeApi, sample } from "./fake.js";
+
+const KEY = "kb_live_do_not_show";
+const open = (baseUrl: string) => new KookaBox({ apiKey: KEY, baseUrl });
+const fails = (code: string, status?: number) => (err: unknown) => {
+  assert.ok(err instanceof KookaBoxError);
+  assert.deepEqual([err.code, err.status], [code, status]);
+  assert.doesNotMatch(inspect(err, { depth: 9 }), new RegExp(KEY));
+  return true;
+};
+const problem = (status: number, code: string, headers = {}) => ({ status, headers, body: JSON.stringify({ error: { code, message: "Why." } }) });
+const boxWith = (changes: object) => ({ body: JSON.stringify({ ...sample(api.components.schemas.Box), ...changes }) });
+
+describe("the client", () => {
+  it("sends the key, and never shows it", async () => {
+    const fake = await fakeApi();
+    const kooka = open(fake.url + "/");
+    const box = await kooka.boxes.get("text");
+    assert.equal(fake.seen[0]!.headers.authorization, "Bearer " + KEY);
+    assert.equal(fake.seen[0]!.headers["user-agent"], "kookabox-ts/" + VERSION);
+    assert.equal(VERSION, JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
+    for (const thing of [kooka, box]) assert.doesNotMatch(inspect(thing, { depth: 9, showHidden: true }) + JSON.stringify(thing), new RegExp(KEY));
+  });
+
+  it("refuses to start without a key, over plain http, or in a browser", () => {
+    const before = process.env.KOOKABOX_API_KEY;
+    delete process.env.KOOKABOX_API_KEY;
+    assert.throws(() => new KookaBox(), fails("invalid_options"));
+    process.env.KOOKABOX_API_KEY = KEY;
+    assert.ok(new KookaBox());
+    if (before === undefined) delete process.env.KOOKABOX_API_KEY;
+    else process.env.KOOKABOX_API_KEY = before;
+    assert.throws(() => open("http://api.example.com"), fails("invalid_options"));
+    assert.throws(() => open("nonsense"), fails("invalid_options"));
+    Object.assign(globalThis, { document: {} });
+    try {
+      assert.throws(() => open("https://api.example.com"), /browser/);
+    } finally {
+      delete (globalThis as { document?: unknown }).document;
+    }
+  });
+
+  it("doesn't take the key to another address", async () => {
+    const other = await fakeApi();
+    const fake = await fakeApi({ status: 307, headers: { location: other.url + "/v1/boxes" } });
+    await assert.rejects(open(fake.url).boxes.create(), fails("connection_failed"));
+    assert.equal(other.seen.length, 0);
+  });
+});
+
+describe("when something goes wrong", () => {
+  it("gives the API's code and message", async () => {
+    const fake = await fakeApi(problem(404, "not_found"), { status: 520, body: "<html>" });
+    await assert.rejects(open(fake.url).boxes.get("x"), (err: Error) => fails("not_found", 404)(err) && err.message === "Why.");
+    await assert.rejects(open(fake.url).boxes.get("x"), fails("http_520", 520));
+  });
+
+  it("repeats reading, and nothing that could happen twice", async () => {
+    const reading = await fakeApi({ hangUp: true }, problem(503, "sandbox_service_unavailable", { "retry-after": "0" }));
+    assert.equal((await open(reading.url).boxes.list()).length, 1);
+    assert.equal(reading.seen.length, 3);
+    const down = await fakeApi(...Array(5).fill(problem(502, "upstream_error", { "retry-after": "0" })));
+    await assert.rejects(open(down.url).boxes.list(), fails("upstream_error", 502));
+    assert.equal(down.seen.length, 3);
+    for (const [answer, code, status] of [[{ hangUp: true }, "connection_failed", undefined], [problem(503, "upstream_error"), "upstream_error", 503]] as const) {
+      const fake = await fakeApi(answer);
+      await assert.rejects(open(fake.url).boxes.create(), fails(code, status));
+      assert.equal(fake.seen.length, 1);
+    }
+  });
+
+  it("waits after 'too many requests', also before making a box, but not for long", async () => {
+    const fake = await fakeApi(problem(429, "rate_limited", { "retry-after": "1" }));
+    const from = Date.now();
+    await open(fake.url).boxes.create();
+    assert.ok(Date.now() - from >= 950);
+    const long = await fakeApi(problem(429, "rate_limited", { "retry-after": "31" }));
+    await assert.rejects(open(long.url).boxes.create(), fails("rate_limited", 429));
+  });
+
+  it("stops when asked", async () => {
+    const fake = await fakeApi(problem(429, "rate_limited", { "retry-after": "20" }));
+    await assert.rejects(open(fake.url).boxes.list({ signal: AbortSignal.timeout(100) }), { name: "TimeoutError" });
+  });
+});
+
+describe("a box", () => {
+  it("keeps the customer's own names, and what the last call said", async () => {
+    const fake = await fakeApi(boxWith({ metadata: { my_label: "a_b" }, warnings: ["w"] }), boxWith({ status: "stopped", warnings: undefined }));
+    const box = await open(fake.url).boxes.create({ metadata: { my_label: "a_b" }, secrets: { my_secret: "x" } });
+    assert.deepEqual([box.metadata, box.warnings, box.resources.memoryMb], [{ my_label: "a_b" }, ["w"], 1]);
+    assert.deepEqual(JSON.parse(fake.seen[0]!.body), { metadata: { my_label: "a_b" }, secrets: { my_secret: "x" } });
+    await box.stop();
+    assert.deepEqual([box.status, box.warnings], ["stopped", undefined]);
+  });
+
+  it("makes preview links", async () => {
+    const fake = await fakeApi(boxWith({ preview_url_template: "https://{port}-abc.kookabox.app" }));
+    const box = await open(fake.url).boxes.get("abc");
+    assert.equal(box.previewUrl(8000), "https://8000-abc.kookabox.app");
+    for (const port of [0, 70000, 1.5]) assert.throws(() => box.previewUrl(port), fails("invalid_options"));
+  });
+
+  it("waits for packages, and says when they fail", async () => {
+    const packages = (status: string, error: string | null = null) => boxWith({ packages: { npm: [], pip: ["x"], status, error } });
+    const fake = await fakeApi(packages("installing"), packages("installed"), packages("failed", "No such package."), packages("installing"));
+    const kooka = open(fake.url);
+    assert.equal((await (await kooka.boxes.get("a")).waitForPackages()).packages!.status, "installed");
+    await assert.rejects((await kooka.boxes.get("a")).waitForPackages(), /No such package/);
+    await assert.rejects((await kooka.boxes.get("a")).waitForPackages({ timeoutSeconds: 0 }), fails("timeout"));
+  });
+
+  it("sends files as they are", async () => {
+    const fake = await fakeApi();
+    const box = await open(fake.url).boxes.get("a");
+    await box.files.write("/workspace/a & b.txt", "h\u00e9llo\n");
+    await box.files.write("/x", new Uint8Array([104, 105]));
+    assert.deepEqual(fake.seen.slice(1).map((s) => [s.query.get("path"), s.body]), [["/workspace/a & b.txt", "h\u00e9llo\n"], ["/x", "hi"]]);
+  });
+});

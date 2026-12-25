@@ -1,0 +1,116 @@
+// The API's shapes in camelCase. A test compares them with openapi.json, so a change in the API can't be missed here.
+
+export type BoxStatus = "running" | "paused" | "sleeping" | "stopped" | "blocked" | "unreachable";
+
+export interface BoxData {
+  id: string;
+  /** `paused` keeps programs frozen in memory. `stopped` and `sleeping` end them and keep the files. */
+  status: BoxStatus;
+  name: string | null;
+  metadata: Record<string, string>;
+  resources: { cpu: number; memoryMb: number; diskMb: number | null };
+  image: string;
+  imageVersion: string | null;
+  packages: { npm: string[]; pip: string[]; status: "installing" | "installed" | "failed"; error: string | null } | null;
+  /** In Unix seconds, like every time here. */
+  createdAt: number;
+  timeoutSeconds: number | null;
+  onTimeout: "stop" | "delete" | null;
+  expiresAt: number | null;
+  sleepAfterSeconds: number | null;
+  sleptAt: number | null;
+  wakeOnVisit: boolean;
+  startCommand: {
+    command: string;
+    status: "waiting" | "running" | "finished" | "failed" | null;
+    exitCode: number | null;
+    error: string | null;
+  } | null;
+  /** In Australian dollars, like every amount here. `null` while boxes are free. */
+  pricePerHour: number | null;
+  costSoFar: number | null;
+  spendLimit: number | null;
+  previewUrlTemplate: string;
+  /** Present when part of a request couldn't be applied. */
+  warnings?: string[];
+}
+
+export interface CreateBoxOptions {
+  /** A name for you to recognise the box by. */
+  name?: string;
+  /** Your own labels. */
+  metadata?: Record<string, string>;
+  /** What the box starts from, such as `browser`. Default: `base`. */
+  image?: string;
+  /** Installed in the background once the box runs: see `box.waitForPackages()`. */
+  packages?: { npm?: string[]; pip?: string[] };
+  /** vCPUs. */
+  cpu?: number;
+  memoryMb?: number;
+  diskMb?: number;
+  /** End the box after this long, whatever it is doing. */
+  timeoutSeconds?: number;
+  /** What happens then. `stop` keeps the files. Default: `stop`. */
+  onTimeout?: "stop" | "delete";
+  /** Put the box to sleep after this long without use. Its files are kept, its programs end. */
+  sleepAfterSeconds?: number;
+  /** Runs each time the box starts, such as `npm start`. */
+  startCommand?: string;
+  /** Let visitors of a preview link wake the box with a Start button. */
+  wakeOnVisit?: boolean;
+  /** Environment variables for the programs in the box, such as API keys. We store them encrypted. */
+  secrets?: Record<string, string>;
+  /** The most this box may cost in its whole life, in Australian dollars. */
+  spendLimit?: number;
+}
+
+export interface RunOptions {
+  /** The folder to run in. Default: `/workspace`. */
+  cwd?: string;
+  /** Stop the command after this long. Default: 60. */
+  timeoutSeconds?: number;
+  /** Default: `sandbox`. */
+  user?: "sandbox" | "root";
+}
+
+export interface CommandResult {
+  /** `0` usually means that it worked. */
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  /** It ran past `timeoutSeconds` and was stopped. */
+  timedOut: boolean;
+  /** There was more output than fits in one answer, and the rest was dropped. */
+  truncated?: boolean;
+}
+
+export interface UploadedFile {
+  path: string;
+  size: number;
+  /** Only for a tar archive: how many entries were unpacked. */
+  entries?: number;
+}
+
+export interface SecretInfo {
+  name: string;
+  updatedAt: number;
+}
+
+export interface Image {
+  name: string;
+  title: string;
+  description: string;
+  publisher: string;
+  version: string;
+  sizeMb: number;
+  tools: { name: string; version: string }[];
+  versions: { version: string; status: "available" | "retired" | "blocked"; notes: string }[];
+}
+
+export interface Balance {
+  currency: "aud";
+  /** All `null` while boxes are free. */
+  total: number | null;
+  trial: number | null;
+  paid: number | null;
+}
