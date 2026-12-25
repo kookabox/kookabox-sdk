@@ -31,11 +31,12 @@ export function sample(schema: any): any {
 }
 
 export type Seen = { method: string; path: string; query: URLSearchParams; headers: IncomingMessage["headers"]; body: string };
-type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean; /** Sends the body and never ends. */ stuck?: boolean };
+type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean; /** Never ends. With a body, the answer starts. */ stuck?: boolean };
 
 /** The real API's calls, answered with samples. `answers` come first, one for each call. */
 export async function fakeApi(...answers: Answer[]) {
   const seen: Seen[] = [], operations = new Set<string>();
+  let hungUp = 0;
   const routes = Object.entries<any>(api.paths).flatMap(([path, methods]) =>
     Object.entries<any>(methods).filter(([, op]) => op.responses).map(([method, op]) => ({
       method: method.toUpperCase(), op, at: new RegExp("^" + path.replace(/\{\w+\}/g, "[^/]+") + "$"),
@@ -47,7 +48,10 @@ export async function fakeApi(...answers: Answer[]) {
       seen.push({ method: req.method!, path: url.pathname, query: url.searchParams, headers: req.headers, body });
       const answer = answers.shift();
       if (answer?.hangUp) return void req.socket.destroy();
-      if (answer?.stuck) return void res.writeHead(200).write(answer.body);
+      if (answer?.stuck) {
+        res.on("close", () => hungUp++);
+        return void (answer.body && res.writeHead(200).write(answer.body));
+      }
       if (answer) return void res.writeHead(answer.status ?? 200, answer.headers).end(answer.body ?? "");
       const route = routes.find((r) => r.method === req.method && r.at.test(url.pathname));
       if (!route) return void res.writeHead(404).end();
@@ -59,5 +63,5 @@ export async function fakeApi(...answers: Answer[]) {
   }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   after(() => (server.closeAllConnections(), server.close()));
-  return { url: "http://127.0.0.1:" + (server.address() as AddressInfo).port, seen, operations };
+  return { url: "http://127.0.0.1:" + (server.address() as AddressInfo).port, seen, operations, hungUp: () => hungUp };
 }

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { inspect } from "node:util";
 import { describe, it } from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { KookaBox, KookaBoxError, VERSION } from "../src/index.js";
 import { api, fakeApi, sample } from "./fake.js";
 
@@ -69,19 +71,28 @@ describe("when something goes wrong", () => {
     assert.equal(fake.seen.length, 3);
   });
 
-  it("says why an answer that had started didn't end", async () => {
-    const stuck = { stuck: true, body: " " };
-    const fake = await fakeApi(boxWith({}), stuck, stuck);
-    const box = await open(fake.url).boxes.get("text");
-    const why = new Error("changed my mind"), stop = new AbortController();
-    setTimeout(() => stop.abort(why), 100);
-    await assert.rejects(box.run("sleep 60", { signal: stop.signal }), (err) => err === why);
-    const timeout = AbortSignal.timeout;
-    AbortSignal.timeout = () => timeout.call(AbortSignal, 100);
+  it("stops waiting when asked or too late, before and after the answer starts", { timeout: 20_000 }, async () => {
+    // Node 22 could lose the signal to a memory clean-up, and the call then waited forever.
+    setFlagsFromString("--expose-gc");
+    const cleanUp = setInterval(runInNewContext("gc"), 20);
+    const { setTimeout: real } = globalThis;
     try {
-      await assert.rejects(box.run("sleep 60"), fails("timeout"));
+      for (const stuck of [{ stuck: true, body: " " }, { stuck: true }]) {
+        const fake = await fakeApi(boxWith({}), stuck, stuck);
+        const box = await open(fake.url).boxes.get("text");
+        const why = new Error("changed my mind"), stop = new AbortController();
+        real(() => stop.abort(why), 400);
+        await assert.rejects(box.run("sleep 60", { signal: stop.signal }), (err) => err === why);
+        globalThis.setTimeout = ((run: () => void, ms: number) => real(run, ms > 60_000 ? 400 : ms)) as typeof setTimeout;
+        await assert.rejects(box.run("sleep 60"), fails("timeout"));
+        globalThis.setTimeout = real;
+        // The API sees that we hung up, and stops the command.
+        for (let i = 0; i < 100 && fake.hungUp() < 2; i++) await new Promise((r) => real(r, 20));
+        assert.equal(fake.hungUp(), 2);
+      }
     } finally {
-      AbortSignal.timeout = timeout;
+      globalThis.setTimeout = real;
+      clearInterval(cleanUp);
     }
   });
 

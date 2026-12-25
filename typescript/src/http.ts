@@ -44,56 +44,52 @@ export class Http {
   }
 
   async json<T>(method: string, path: string, call: Call = {}): Promise<T> {
-    const res = await this.send(method, path, call);
+    const { status, body } = await this.send(method, path, call);
     let answer: { error?: { code?: unknown; message?: unknown } | null } | null;
     try {
-      answer = (await res.json()) as typeof answer;
+      answer = JSON.parse(new TextDecoder().decode(body)) as typeof answer;
     } catch (err) {
-      throw brokeOff(err, call, res, "The answer from KookaBox couldn't be read.");
+      throw new KookaBoxError("connection_failed", "The answer from KookaBox couldn't be read.", status, { cause: err });
     }
     // The answer to a long command starts before the command is done, so a late error comes with status 200.
     const error = answer?.error;
-    if (typeof error?.code === "string" && typeof error.message === "string") throw new KookaBoxError(error.code, error.message, res.status);
+    if (typeof error?.code === "string" && typeof error.message === "string") throw new KookaBoxError(error.code, error.message, status);
     return camel(answer) as T;
   }
 
   async bytes(path: string, call: Call = {}): Promise<Uint8Array> {
-    const res = await this.send("GET", path, call);
-    try {
-      return new Uint8Array(await res.arrayBuffer());
-    } catch (err) {
-      throw brokeOff(err, call, res, "The connection to KookaBox was lost during the download.");
-    }
+    return (await this.send("GET", path, call)).body;
   }
 
   /** Only reading is repeated after a failure. Another call may have worked, and would then happen twice. */
-  async send(method: string, path: string, { query, json, bytes, signal, timeoutMs }: Call): Promise<Response> {
+  async send(method: string, path: string, { query, json, bytes, signal, timeoutMs }: Call): Promise<{ status: number; body: Uint8Array }> {
     const url = new URL(this.#base + path);
     for (const [key, value] of Object.entries(query ?? {})) if (value !== undefined) url.searchParams.set(key, value);
     const headers: Record<string, string> = { authorization: "Bearer " + this.#key, "user-agent": "kookabox-ts/" + VERSION };
     if (json !== undefined) headers["content-type"] = "application/json";
     if (bytes !== undefined) headers["content-type"] = "application/octet-stream";
-    const body = json !== undefined ? JSON.stringify(json) : bytes;
+    const sent = json !== undefined ? JSON.stringify(json) : bytes;
 
     for (let tries = 1; ; tries++) {
-      const timeout = timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs);
-      const signals = [signal, timeout].filter((s) => s !== undefined);
-      let res: Response;
+      const stop = stopper(signal, timeoutMs);
+      let res: Response | undefined, body: Uint8Array;
       try {
         // No redirects: the key goes to our address only.
-        res = await this.#fetch(url, { method, headers, body: body as RequestInit["body"], redirect: "error", signal: signals.length > 0 ? AbortSignal.any(signals) : null });
+        res = await this.#fetch(url, { method, headers, body: sent as RequestInit["body"], redirect: "error", signal: stop.signal });
+        body = await readAll(res, stop.signal);
       } catch (err) {
-        if (signal?.aborted) throw signal.reason;
-        if (timeout?.aborted) throw new KookaBoxError("timeout", "KookaBox didn't answer in time.", undefined, { cause: err });
+        if (stop.signal.aborted) throw stop.signal.reason;
         if (method === "GET" && tries < TRIES) {
           await wait(500 * tries, signal);
           continue;
         }
-        throw new KookaBoxError("connection_failed", "KookaBox couldn't be reached.", undefined, { cause: err });
+        throw new KookaBoxError("connection_failed", res ? "The connection to KookaBox was lost during the answer." : "KookaBox couldn't be reached.", res?.status, { cause: err });
+      } finally {
+        stop.done();
       }
-      if (res.ok) return res;
+      if (res.ok) return { status: res.status, body };
 
-      const error = await errorOf(res);
+      const error = errorOf(res.status, body);
       // After a 429 the call never ran, so any call may be repeated.
       const again = res.status === 429 || (method === "GET" && (res.status === 502 || res.status === 503));
       const seconds = Number(res.headers.get("retry-after") ?? NaN);
@@ -104,20 +100,59 @@ export class Http {
   }
 }
 
-/** Why an answer that had started didn't end: the caller stopped it, it took too long, or the connection was lost. */
-function brokeOff(err: unknown, { signal }: Call, res: Response, message: string): unknown {
-  if (signal?.aborted) return signal.reason;
-  if ((err as Error)?.name === "TimeoutError") return new KookaBoxError("timeout", "KookaBox didn't answer in time.", undefined, { cause: err });
-  return new KookaBoxError("connection_failed", message, res.status, { cause: err });
+/**
+ * One signal for "the caller stopped it" and "it took too long". Not AbortSignal.any() with AbortSignal.timeout(): in Node 22
+ * a memory clean-up can lose those, and the call would then wait forever.
+ */
+function stopper(signal: AbortSignal | undefined, timeoutMs: number | undefined) {
+  const both = new AbortController();
+  const asked = () => both.abort(signal!.reason);
+  if (signal?.aborted) asked();
+  else signal?.addEventListener("abort", asked, { once: true });
+  const late = () => both.abort(new KookaBoxError("timeout", "KookaBox didn't answer in time."));
+  const timer = timeoutMs === undefined ? undefined : setTimeout(late, timeoutMs);
+  return {
+    signal: both.signal,
+    done() {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", asked);
+    },
+  };
 }
 
-async function errorOf(res: Response): Promise<KookaBoxError> {
-  const text = await res.text().catch(() => "");
+/** The whole answer. Stops by itself: once an answer has started, Node 22 may no longer pass the signal on to it. */
+async function readAll(res: Response, signal: AbortSignal): Promise<Uint8Array> {
+  if (!res.body) return new Uint8Array();
+  const reader = res.body.getReader();
+  const cancel = () => void reader.cancel(signal.reason).catch(() => {});
+  if (signal.aborted) cancel();
+  else signal.addEventListener("abort", cancel, { once: true });
+  const parts: Uint8Array[] = [];
+  let size = 0;
   try {
-    const { error } = JSON.parse(text) as { error: { code: string; message: string } };
-    if (typeof error.code === "string" && typeof error.message === "string") return new KookaBoxError(error.code, error.message, res.status);
+    for (let next = await reader.read(); !next.done; next = await reader.read()) {
+      parts.push(next.value);
+      size += next.value.length;
+    }
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
+  if (signal.aborted) throw signal.reason;
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    whole.set(part, at);
+    at += part.length;
+  }
+  return whole;
+}
+
+function errorOf(status: number, body: Uint8Array): KookaBoxError {
+  try {
+    const { error } = JSON.parse(new TextDecoder().decode(body)) as { error: { code: string; message: string } };
+    if (typeof error.code === "string" && typeof error.message === "string") return new KookaBoxError(error.code, error.message, status);
   } catch {
     // Not from our API, but from something in between.
   }
-  return new KookaBoxError("http_" + res.status, "KookaBox answered with status " + res.status + ".", res.status);
+  return new KookaBoxError("http_" + status, "KookaBox answered with status " + status + ".", status);
 }
