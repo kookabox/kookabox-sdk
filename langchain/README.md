@@ -50,6 +50,8 @@ dcode --sandbox kookabox
 
 It makes a box and deletes it at the end. To use a box you already have, add `--sandbox-id` and its id: that one is kept.
 
+On Windows, `dcode` 0.1.88 stops at the start with `Unable to configure formatter 'simple'`. `pip install colorama` solves it.
+
 ## Tests
 
 ```bash
