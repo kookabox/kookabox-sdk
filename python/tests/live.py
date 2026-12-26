@@ -1,40 +1,45 @@
-"""The SDK against the real API. Makes one small box and deletes it.
+"""The SDK against the real API. Makes one small box with each client, one after the other, and deletes it.
 
     KOOKABOX_API_KEY=... python -m pytest tests/live.py
+
+Add `-k async` or `-k "not async"` for one client.
 
 KOOKABOX_API_URL is for another address. LONG=600 also runs a command of that many seconds.
 """
 
 from __future__ import annotations
 
+import asyncio
 import os
 import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from typing import Any
 
 import httpx
 import pytest
+from both import Sync
 
-from kookabox import Box, KookaBox, KookaBoxError
+from kookabox import AsyncKookaBox, KookaBoxError
 
 LONG = int(os.environ.get("LONG", "0"))
 
 
 @pytest.fixture(scope="module")
-def kooka() -> Iterator[KookaBox]:
-    with KookaBox() as kooka:
+def kooka(sdk: Any) -> Iterator[Any]:
+    with sdk.KookaBox() as kooka:
         yield kooka
 
 
 @pytest.fixture(scope="module")
-def box(kooka: KookaBox) -> Iterator[Box]:
+def box(kooka: Any) -> Iterator[Any]:
     box = kooka.boxes.create(name="sdk-test", metadata={"made_by": "sdk test"}, cpu=0.25, memory_mb=256, sleep_after_seconds=900, secrets={"SDK_TEST": "s3"})
     yield box
     box.delete()
 
 
-def test_runs_commands(box: Box) -> None:
+def test_runs_commands(box: Any) -> None:
     assert (box.status, box.metadata) == ("running", {"made_by": "sdk test"})
     ok = box.run("echo one\necho two >&2; pwd; echo $SDK_TEST")
     assert (ok.exit_code, ok.stdout, ok.stderr) == (0, "one\n/workspace\ns3\n", "two\n")
@@ -42,7 +47,7 @@ def test_runs_commands(box: Box) -> None:
     assert box.run("sleep 5", timeout_seconds=1).timed_out
 
 
-def test_keeps_files_text_and_bytes(box: Box, tmp_path: object) -> None:
+def test_keeps_files_text_and_bytes(box: Any, tmp_path: object) -> None:
     raw = bytes(i * 7 % 256 for i in range(100_000))
     assert box.files.write("/workspace/a/b & c.bin", raw).size == len(raw)
     assert box.files.read_bytes("/workspace/a/b & c.bin") == raw
@@ -63,7 +68,7 @@ def test_keeps_files_text_and_bytes(box: Box, tmp_path: object) -> None:
     assert err.value.code == "not_found"
 
 
-def test_shows_a_web_app(box: Box) -> None:
+def test_shows_a_web_app(box: Any) -> None:
     box.files.write("/workspace/site/index.html", "from the sdk")
     box.run("nohup python3 -m http.server 8000 --bind 0.0.0.0 --directory site > /tmp/web.log 2>&1 &")
     text = ""
@@ -75,7 +80,7 @@ def test_shows_a_web_app(box: Box) -> None:
     assert text == "from the sdk"
 
 
-def test_changes_settings(box: Box) -> None:
+def test_changes_settings(box: Any) -> None:
     box.set_timeout(3600, on_timeout="delete")
     assert (box.timeout_seconds, box.on_timeout) == (3600, "delete")
     assert box.remove_timeout().timeout_seconds is None
@@ -93,7 +98,7 @@ def test_changes_settings(box: Box) -> None:
     assert [s.name for s in box.secrets.list()] == ["SDK_TEST"]
 
 
-def test_lists_pauses_stops_and_starts(kooka: KookaBox, box: Box) -> None:
+def test_lists_pauses_stops_and_starts(kooka: Any, box: Any) -> None:
     assert box.id in [b.id for b in kooka.boxes.list()]
     assert kooka.boxes.get(box.id).name == "sdk-test"
     assert "base" in [i.name for i in kooka.images.list()]
@@ -106,15 +111,34 @@ def test_lists_pauses_stops_and_starts(kooka: KookaBox, box: Box) -> None:
     assert box.files.read("/workspace/h.txt") == "h\u00e9llo\n"
 
 
-def test_gives_the_apis_errors(kooka: KookaBox) -> None:
+def test_gives_the_apis_errors(sdk: Any, kooka: Any) -> None:
     with pytest.raises(KookaBoxError) as err:
         kooka.boxes.get("000000000000")
     assert (err.value.code, err.value.status) == ("not_found", 404)
     with pytest.raises(KookaBoxError) as err:
-        KookaBox("kb_live_wrong").boxes.list()
+        sdk.KookaBox("kb_live_wrong").boxes.list()
     assert err.value.code == "unauthorized"
 
 
+def test_runs_two_at_once_and_cancelling_ends_the_command(sdk: Any, box: Any) -> None:
+    if isinstance(sdk, Sync):
+        pytest.skip("only for the async client")
+
+    async def main() -> None:
+        async with AsyncKookaBox() as kooka:
+            same = await kooka.boxes.get(box.id)
+            start = time.monotonic()
+            both = await asyncio.gather(same.run("sleep 4; echo one"), same.run("sleep 4; echo two"))
+            assert [r.stdout for r in both] == ["one\n", "two\n"]
+            assert time.monotonic() - start < 7
+            with pytest.raises(asyncio.TimeoutError):
+                await asyncio.wait_for(same.run("touch /tmp/began; sleep 8; touch /tmp/late"), 4)
+            await asyncio.sleep(8)
+            assert (await same.run("ls /tmp/began /tmp/late")).stdout == "/tmp/began\n"
+
+    asyncio.run(main())
+
+
 @pytest.mark.skipif(not LONG, reason="only with LONG=600")
-def test_waits_for_a_long_command(box: Box) -> None:
+def test_waits_for_a_long_command(box: Any) -> None:
     assert box.run(f"sleep {LONG}; echo done", timeout_seconds=LONG + 20).stdout == "done\n"

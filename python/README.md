@@ -71,6 +71,28 @@ box = kooka.boxes.create(
 box.wait_for_packages()
 ```
 
+## Async
+
+`AsyncKookaBox` has the same methods and options, with `await` before each call. Only `preview_url()` needs no `await`.
+
+```python
+import asyncio
+from kookabox import AsyncKookaBox
+
+async def main():
+    async with AsyncKookaBox() as kooka:
+        box = await kooka.boxes.create(name="demo")
+        one, two = await asyncio.gather(box.run("echo one"), box.run("echo two"))
+        print(one.stdout, two.stdout)
+        await box.delete()
+
+asyncio.run(main())
+```
+
+Cancelling a task, or `asyncio.wait_for()`, closes its request. It needs asyncio: Trio doesn't work.
+
+Up to 100 calls run at once and the rest wait. For more, pass your own `httpx.AsyncClient` as `http_client`, and close it yourself.
+
 ## When something goes wrong
 
 ```python
@@ -90,5 +112,4 @@ repeated when the connection fails. Making a box or running a command never is, 
 ## Good to know
 
 - Needs Python 3.10 or newer. It uses [httpx](https://www.python-httpx.org/), and has types for your editor.
-- There is no async version yet.
 - Version 0: names may still change.

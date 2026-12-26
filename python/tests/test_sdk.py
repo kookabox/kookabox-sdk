@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import gzip
 import io
 import json
@@ -9,18 +10,19 @@ import time
 import traceback
 from typing import Any
 
-import httpx
 import pytest
+from both import inside
 from fake import Answer, sample, schemas, soon
 
 import kookabox
-from kookabox import KookaBox, KookaBoxError, _http
+from kookabox import KookaBoxError, _async_box, _http
 
 KEY = "kb_live_do_not_show"
 
 
-def client(url: str) -> KookaBox:
-    return KookaBox(KEY, base_url=url)
+@pytest.fixture
+def client(sdk: Any) -> Any:
+    return lambda url: sdk.KookaBox(KEY, base_url=url)
 
 
 def problem(status: int, code: str, before: str = "", **headers: str) -> Answer:
@@ -51,27 +53,33 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     waits: list[float] = []
     monkeypatch.setattr(_http.time, "sleep", waits.append)
     monkeypatch.setattr(_http, "time", type("Clock", (), {"sleep": staticmethod(waits.append), "monotonic": staticmethod(time.monotonic)}))
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    for module in (_http, _async_box):
+        monkeypatch.setattr(module, "asyncio", type("Asyncio", (), {"sleep": staticmethod(sleep), "to_thread": staticmethod(asyncio.to_thread)}))
     return waits
 
 
-def test_sends_the_key_and_never_shows_it(fake: Any) -> None:
+def test_sends_the_key_and_never_shows_it(fake: Any, client: Any) -> None:
     api = fake()
     kooka = client(api.url + "/")
     box = kooka.boxes.get("text")
     assert api.seen[0].headers["authorization"] == "Bearer " + KEY
     assert api.seen[0].headers["user-agent"] == "kookabox-python/" + kookabox.__version__
     for thing in (kooka, box, kooka._http, box.files, box.secrets):
-        assert KEY not in repr(thing) + repr(vars(thing)) + str(thing)
+        assert KEY not in repr(thing) + repr(vars(inside(thing))) + str(thing)
 
 
-def test_refuses_to_start_without_a_key_or_over_plain_http(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_refuses_to_start_without_a_key_or_over_plain_http(monkeypatch: pytest.MonkeyPatch, client: Any, sdk: Any) -> None:
     monkeypatch.delenv("KOOKABOX_API_KEY", raising=False)
     monkeypatch.delenv("KOOKABOX_API_URL", raising=False)
     for key in (None, "", "  "):
         with Fails("invalid_options"):
-            KookaBox(key)
+            sdk.KookaBox(key)
     monkeypatch.setenv("KOOKABOX_API_KEY", KEY + "\n")
-    with KookaBox() as kooka:
+    with sdk.KookaBox() as kooka:
         assert kooka._http._headers()["authorization"] == "Bearer " + KEY
         assert kooka._http._base == "https://api.kookabox.dev"
     for url in ("http://api.example.com", "nonsense", "ftp://localhost", "http://[", "http://localhost.example.com"):
@@ -79,21 +87,21 @@ def test_refuses_to_start_without_a_key_or_over_plain_http(monkeypatch: pytest.M
             client(url)
 
 
-def test_does_not_take_the_key_to_another_address(fake: Any) -> None:
+def test_does_not_take_the_key_to_another_address(fake: Any, client: Any, sdk: Any) -> None:
     other = fake()
     for method in ("GET", "POST"):
         api = fake(Answer(307, "", {"location": other.url + "/v1/boxes"}))
         with Fails("http_307", 307):
             client(api.url)._http.json(method, "/v1/boxes", timeout=5)
-    own = httpx.Client(follow_redirects=True)
+    own = sdk.httpx_client(follow_redirects=True)
     api = fake(Answer(302, "", {"location": other.url + "/v1/boxes"}))
     with Fails("http_302", 302):
-        KookaBox(KEY, base_url=api.url, http_client=own).boxes.list()
+        sdk.KookaBox(KEY, base_url=api.url, http_client=own).boxes.list()
     assert other.seen == []
     own.close()
 
 
-def test_gives_the_apis_code_and_message(fake: Any) -> None:
+def test_gives_the_apis_code_and_message(fake: Any, client: Any) -> None:
     with Fails("not_found", 404):
         client(fake(problem(404, "not_found")).url).boxes.get("x")
     with Fails("http_500", 500):
@@ -102,7 +110,7 @@ def test_gives_the_apis_code_and_message(fake: Any) -> None:
         client(fake(Answer(200, "<html>")).url).boxes.create()
 
 
-def test_understands_the_answer_to_a_long_command(fake: Any) -> None:
+def test_understands_the_answer_to_a_long_command(fake: Any, client: Any) -> None:
     result = json.dumps({"exit_code": 0, "stdout": "done", "stderr": "", "timed_out": False})
     api = fake(box_with(), Answer(body="   " + result), problem(200, "upstream_error", before="   "))
     box = client(api.url).boxes.get("text")
@@ -113,7 +121,7 @@ def test_understands_the_answer_to_a_long_command(fake: Any) -> None:
     assert len(api.seen) == 3
 
 
-def test_stops_waiting_when_it_takes_too_long(fake: Any) -> None:
+def test_stops_waiting_when_it_takes_too_long(fake: Any, client: Any) -> None:
     for answer in (Answer(beats=0.05), Answer(silent=True)):
         api = fake(answer)
         start = time.monotonic()
@@ -125,7 +133,7 @@ def test_stops_waiting_when_it_takes_too_long(fake: Any) -> None:
         assert len(api.seen) == 1
 
 
-def test_repeats_reading_and_nothing_that_could_happen_twice(fake: Any, quick: list[float]) -> None:
+def test_repeats_reading_and_nothing_that_could_happen_twice(fake: Any, quick: list[float], client: Any) -> None:
     lost = Answer(hang_up=True)
     api = fake(lost, problem(503, "sandbox_service_unavailable"))
     assert client(api.url).boxes.get("text").name == "text"
@@ -143,7 +151,7 @@ def test_repeats_reading_and_nothing_that_could_happen_twice(fake: Any, quick: l
     assert len(api.seen) == 2
 
 
-def test_waits_after_too_many_requests_but_not_for_long(fake: Any, quick: list[float]) -> None:
+def test_waits_after_too_many_requests_but_not_for_long(fake: Any, quick: list[float], client: Any) -> None:
     api = fake(problem(429, "rate_limited", retry_after="7"))
     client(api.url).boxes.create(name="a")
     assert (len(api.seen), quick) == (2, [7])
@@ -155,23 +163,23 @@ def test_waits_after_too_many_requests_but_not_for_long(fake: Any, quick: list[f
         assert len(api.seen) == (3 if wait == "nan" else 1)
 
 
-def test_keeps_the_customers_own_names_and_what_the_last_call_said(fake: Any) -> None:
+def test_keeps_the_customers_own_names_and_what_the_last_call_said(fake: Any, client: Any) -> None:
     api = fake(box_with(metadata={"my_key": "a_b"}, warnings=["w"]), box_with(status="stopped", warnings=None))
     box = client(api.url).boxes.create(metadata={"my_key": "a_b"}, secrets={"MY_KEY": "x"})
     assert (box.metadata, box.warnings) == ({"my_key": "a_b"}, ["w"])
     assert json.loads(api.seen[0].body) == {"metadata": {"my_key": "a_b"}, "secrets": {"MY_KEY": "x"}}
     assert box.stop() is box
     assert (box.status, box.warnings) == ("stopped", None)
-    assert repr(box) == "<Box text 'text' stopped>"
+    assert repr(box) in ("<Box text 'text' stopped>", "<AsyncBox text 'text' stopped>")
 
 
-def test_sends_false_and_leaves_out_what_was_not_given(fake: Any) -> None:
+def test_sends_false_and_leaves_out_what_was_not_given(fake: Any, client: Any) -> None:
     api = fake(box_with())
     client(api.url).boxes.get("text").set_sleep(600, wake_on_visit=False)
     assert json.loads(api.seen[1].body) == {"sleep_after_seconds": 600, "wake_on_visit": False}
 
 
-def test_makes_preview_links(fake: Any) -> None:
+def test_makes_preview_links(fake: Any, client: Any) -> None:
     box = client(fake(box_with(preview_url_template="https://{port}-x.kookabox.app/")).url).boxes.get("text")
     assert box.preview_url(8000) == "https://8000-x.kookabox.app/"
     for port in (0, 65536, "80"):
@@ -179,7 +187,7 @@ def test_makes_preview_links(fake: Any) -> None:
             box.preview_url(port)  # type: ignore[arg-type]
 
 
-def test_waits_for_packages(fake: Any) -> None:
+def test_waits_for_packages(fake: Any, client: Any) -> None:
     def packages(status: str, error: str | None = None) -> Answer:
         return box_with(packages={"npm": [], "pip": ["x"], "status": status, "error": error})
 
@@ -194,7 +202,7 @@ def test_waits_for_packages(fake: Any) -> None:
     assert client(fake(box_with(packages=None)).url).boxes.create().wait_for_packages().packages is None
 
 
-def test_sends_files_as_they_are(fake: Any, tmp_path: Any) -> None:
+def test_sends_files_as_they_are(fake: Any, tmp_path: Any, client: Any) -> None:
     raw = bytes(range(256)) * 1000
     path = tmp_path / "a.bin"
     path.write_bytes(raw)
@@ -241,7 +249,7 @@ def test_sends_files_as_they_are(fake: Any, tmp_path: Any) -> None:
         client(fake().url).boxes.get("text").files.write("/a", 5)  # type: ignore[arg-type]
 
 
-def test_reads_files_as_they_are(fake: Any) -> None:
+def test_reads_files_as_they_are(fake: Any, client: Any) -> None:
     api = fake(box_with(), Answer(body=b"\xff\x00\r\n"), Answer(body="h\u00e9\r\n"), problem(200, "looks_like_an_error"))
     files = client(api.url).boxes.get("text").files
     assert files.read_bytes("/a") == b"\xff\x00\r\n"
@@ -249,9 +257,9 @@ def test_reads_files_as_they_are(fake: Any) -> None:
     assert "looks_like_an_error" in files.read("/a")
 
 
-def test_closes_only_its_own_connections(fake: Any) -> None:
-    own = httpx.Client()
-    with KookaBox(KEY, base_url=fake().url, http_client=own) as kooka:
+def test_closes_only_its_own_connections(fake: Any, sdk: Any) -> None:
+    own = sdk.httpx_client()
+    with sdk.KookaBox(KEY, base_url=fake().url, http_client=own) as kooka:
         kooka.balance()
     assert not own.is_closed
     own.close()

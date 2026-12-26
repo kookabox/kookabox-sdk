@@ -9,21 +9,51 @@ from ._http import Data, Http
 from ._types import BoxData, CommandResult, OnTimeout, SecretInfo, UploadedFile, fill, read
 
 
-class Box(BoxData):
+class BoxBase(BoxData):
+    """What `Box` and `AsyncBox` have in common: everything that needs no call."""
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        fill(self, data)
+        self._path = "/v1/boxes/" + quote(self.id, safe="")
+
+    def __repr__(self) -> str:
+        return f"<{type(self).__name__} {self.id} {self.name!r} {self.status}>"
+
+    def preview_url(self, port: int) -> str:
+        """The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0."""
+        if not isinstance(port, int) or not 1 <= port <= 65535:
+            raise KookaBoxError("invalid_options", "A port is a whole number from 1 to 65535.")
+        return self.preview_url_template.replace("{port}", str(port))
+
+    def _packages_wait(self, end: float, timeout_seconds: float) -> float:
+        """How many seconds until the next look at the packages. 0 when they are there."""
+        if self.packages and self.packages.status == "installing":
+            left = end - time.monotonic()
+            if left <= 0:
+                raise KookaBoxError("timeout", f"The packages weren't installed within {timeout_seconds:g} seconds.")
+            return min(2, left)
+        if self.packages and self.packages.status == "failed":
+            raise KookaBoxError("packages_failed", self.packages.error or "The packages couldn't be installed.")
+        return 0
+
+
+def command_call(command: str, cwd: str | None, timeout_seconds: int | None, user: str | None) -> dict[str, Any]:
+    body = {"command": command, "cwd": cwd, "timeout_seconds": timeout_seconds, "user": user}
+    # The API stops the command. The longer time here is for when no answer comes at all.
+    return {"body": body, "timeout": (timeout_seconds or 60) + 60}
+
+
+class Box(BoxBase):
     """A box, with its details as they were at the last call: `box.status`, `box.name` and so on. Use `kooka.boxes` to get one."""
 
     files: BoxFiles
     secrets: BoxSecrets
 
     def __init__(self, http: Http, data: dict[str, Any]) -> None:
+        super().__init__(data)
         self._http = http
-        fill(self, data)
-        self._path = "/v1/boxes/" + quote(self.id, safe="")
         self.files = BoxFiles(http, self._path)
         self.secrets = BoxSecrets(http, self._path)
-
-    def __repr__(self) -> str:
-        return f"<Box {self.id} {self.name!r} {self.status}>"
 
     def _update(self, method: str, rest: str, body: dict[str, Any] | None = None) -> Box:
         fill(self, self._http.json(method, self._path + rest, body=body, timeout=120))
@@ -36,27 +66,14 @@ class Box(BoxData):
         timeout_seconds: stop the command after this long, up to 900. Default: 60.
         user: default `sandbox`.
         """
-        body = {"command": command, "cwd": cwd, "timeout_seconds": timeout_seconds, "user": user}
-        # The API stops the command. The longer time here is for when no answer comes at all.
-        return read(CommandResult, self._http.json("POST", self._path + "/exec", body=body, timeout=(timeout_seconds or 60) + 60))
-
-    def preview_url(self, port: int) -> str:
-        """The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0."""
-        if not isinstance(port, int) or not 1 <= port <= 65535:
-            raise KookaBoxError("invalid_options", "A port is a whole number from 1 to 65535.")
-        return self.preview_url_template.replace("{port}", str(port))
+        return read(CommandResult, self._http.json("POST", self._path + "/exec", **command_call(command, cwd, timeout_seconds, user)))
 
     def wait_for_packages(self, *, timeout_seconds: float = 600) -> Box:
         """Waits until the packages from `create()` are installed. Raises `packages_failed` when they can't be."""
         end = time.monotonic() + timeout_seconds
-        while self.packages and self.packages.status == "installing":
-            left = end - time.monotonic()
-            if left <= 0:
-                raise KookaBoxError("timeout", f"The packages weren't installed within {timeout_seconds:g} seconds.")
-            time.sleep(min(2, left))
+        while wait := self._packages_wait(end, timeout_seconds):
+            time.sleep(wait)
             self.refresh()
-        if self.packages and self.packages.status == "failed":
-            raise KookaBoxError("packages_failed", self.packages.error or "The packages couldn't be installed.")
         return self
 
     def refresh(self) -> Box:
@@ -133,7 +150,7 @@ class BoxFiles:
         return self._http.send("GET", self._path, params={"path": path, "format": format}, timeout=None)[1]
 
     def write(self, path: str, data: Data, *, format: Literal["tar"] | None = None) -> UploadedFile:
-        """Writes a file, up to 1 GB. Makes missing folders, and replaces a file that is there.
+        """Writes a file, up to 100 MB. Makes missing folders, and replaces a file that is there.
 
         data: text, bytes, or a file opened with `open(..., "rb")`. With `format="tar"` it unpacks an archive into a folder."""
         return read(UploadedFile, self._http.json("PUT", self._path, params={"path": path, "format": format}, data=data, timeout=None))
