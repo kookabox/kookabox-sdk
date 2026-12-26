@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "langchain-kookabox"
+version = "0.1.0"
+description = "KookaBox sandboxes for LangChain Deep Agents."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "KookaBox", email = "hello@kookabox.dev" }]
+requires-python = ">=3.11,<4"
+dependencies = ["deepagents>=0.7.0,<0.8", "kookabox>=0.1.0,<0.3"]
+keywords = ["langchain", "deepagents", "sandbox", "ai", "agents", "kookabox"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://kookabox.dev"
+Documentation = "https://docs.kookabox.dev"
+Source = "https://github.com/kookabox/kookabox-sdk"
+
+[project.entry-points."deepagents_code.sandbox_providers"]
+kookabox = "langchain_kookabox.dcode:KookaBoxProvider"
+
+[dependency-groups]
+dev = [
+  "deepagents-code>=0.2.30; python_version >= '3.14'", # it needs Python 3.14
+  "langchain-tests==1.2.0",
+  "mypy>=1.18",
+  "pytest>=9",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/langchain_kookabox"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+# Not installed before Python 3.14.
+[[tool.mypy.overrides]]
+module = "deepagents_code.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "langchain_kookabox.dcode"
+disallow_subclassing_any = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "class"

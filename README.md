@@ -6,6 +6,7 @@ Official SDKs for [KookaBox](https://kookabox.dev): isolated Linux boxes for AI 
 |---|---|---|
 | TypeScript and JavaScript | [typescript](typescript) | `npm install kookabox` |
 | Python | [python](python) | `pip install kookabox` |
+| LangChain Deep Agents | [langchain](langchain) | `pip install langchain-kookabox` |
 
 For any other language, use [the API](https://docs.kookabox.dev).
 
