@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import threading
@@ -49,6 +50,12 @@ def sample(schema: Any) -> Any:
     return {"string": "text", "boolean": True}.get(kind, 1)
 
 
+def _in_base64(lines: str) -> str:
+    """Live output as the SDK asks for it."""
+    all = [json.loads(line) for line in lines.splitlines()]
+    return "".join(json.dumps({**x, "data": base64.b64encode(x["data"].encode()).decode()} if "data" in x else x) + "\n" for x in all)
+
+
 @dataclass
 class Answer:
     status: int = 200
@@ -57,6 +64,10 @@ class Answer:
     hang_up: bool = False
     beats: float = 0
     """Sends a space every so many seconds and never ends."""
+    breaks: bool = False
+    """The body starts, and then the connection breaks."""
+    stuck: bool = False
+    """The body starts and never ends."""
     silent: bool = False
     """Never answers."""
     together: threading.Barrier | None = None
@@ -123,6 +134,15 @@ class FakeApi:
                             api.closing.wait(10)
                         self.close_connection = True
                         return
+                    if a.breaks or a.stuck:
+                        self.send_response(a.status)
+                        self.send_header("content-length", "99999999")
+                        self.end_headers()
+                        self.wfile.write(a.body.encode() if isinstance(a.body, str) else a.body)
+                        self.close_connection = True
+                        if a.stuck and not self.rfile.read(1):  # The caller hung up.
+                            api.hung_up.set()
+                        return
                     if a.beats:
                         self.send_response(a.status)
                         self.send_header("connection", "close")
@@ -137,7 +157,13 @@ class FakeApi:
                 for path, method, op in operations:
                     if method == self.command and re.fullmatch(re.sub(r"\{\w+\}", "[^/]+", path), url.path):
                         api.operations.add(op["operationId"])
-                        content = next(r for status, r in op["responses"].items() if int(status) < 300)["content"]
+                        content = next(r for status, r in op["responses"].items() if int(status) < 300).get("content")
+                        if content is None:
+                            self.send_response(204)
+                            return self.end_headers()
+                        live = content.get("application/x-ndjson")
+                        if live and ("application/json" not in content or b'"stream": true' in api.seen[-1].body):
+                            return self.reply(200, _in_base64(live["examples"]["Example"]["value"]))
                         if "application/json" not in content:
                             return self.reply(200, "file text")
                         return self.reply(200, json.dumps(sample(content["application/json"]["schema"])))

@@ -71,6 +71,14 @@ export interface RunOptions {
   timeoutSeconds?: number;
   /** Default: `sandbox`. */
   user?: "sandbox" | "root";
+  /** Environment variables for this command only. They win over the box's secrets of the same name. We don't keep them. */
+  env?: Record<string, string>;
+}
+
+/** Called with the output while the command runs. The command waits when your function is slow, also when it returns a promise. */
+export interface LiveOptions {
+  onStdout?: (text: string) => void | Promise<void>;
+  onStderr?: (text: string) => void | Promise<void>;
 }
 
 export interface CommandResult {
@@ -82,6 +90,50 @@ export interface CommandResult {
   timedOut: boolean;
   /** There was more output than fits in one answer, and the rest was dropped. */
   truncated?: boolean;
+}
+
+export interface StartProgramOptions {
+  /** The folder to run in. Default: `/workspace`. */
+  cwd?: string;
+  /** Default: `sandbox`. */
+  user?: "sandbox" | "root";
+  /** Environment variables for this program only. They win over the box's secrets of the same name. We don't keep them. */
+  env?: Record<string, string>;
+  /** Let it take input later, with `write()`. Without it, the program sees the end of its input at once. */
+  stdin?: boolean;
+  /** End the program after this long, up to 24 hours. No limit unless you set one. */
+  timeoutSeconds?: number;
+}
+
+export interface ProgramData {
+  id: string;
+  /** We keep it and show it, so never put keys in it. */
+  command: string;
+  cwd: string;
+  user: "sandbox" | "root";
+  stdin: boolean;
+  timeoutSeconds: number | null;
+  /** Its process number in the box. */
+  pid: number | null;
+  status: "running" | "ended";
+  /** `null` while it runs, and when its box ended it. */
+  exitCode: number | null;
+  /** `box`: the box stopped, fell asleep or went down. */
+  endedBy: "itself" | "stop" | "time_limit" | "box" | null;
+  startedAt: number;
+  endedAt: number | null;
+}
+
+/** A piece of a program's output. */
+export interface ProgramOutput {
+  stream: "stdout" | "stderr";
+  text: string;
+  /** The same, exactly as the program wrote it. */
+  bytes: Uint8Array;
+  /** Where the next piece begins, for `output({ cursor })`. */
+  cursor: string;
+  /** So many bytes before this piece are gone, because the program wrote faster than you read, or long ago. Usually 0. */
+  skipped: number;
 }
 
 export interface UploadedFile {

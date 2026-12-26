@@ -147,7 +147,7 @@ def test_both_clients_have_the_same_methods() -> None:
     names -= {"KookaBoxError", "PackagesToInstall"}
     plain = {n for n in names if not n.startswith("Async")}
     assert {n for n in names if n.startswith("Async")} == {"Async" + n for n in plain}
-    assert len(plain) == 6
+    assert len(plain) == 8
 
     def text(value: Any) -> str:
         return str(value).replace("Async", "")
@@ -157,10 +157,14 @@ def test_both_clients_have_the_same_methods() -> None:
         assert set(one) == set(two), name
         for method, call in one.items():
             where = f"{name}.{method}"
-            assert text(inspect.signature(two[method])) == str(inspect.signature(call)), where
-            assert inspect.iscoroutinefunction(two[method]) == (method not in ("__init__", "preview_url")), where
+            assert text(inspect.signature(two[method]).replace(return_annotation="")) == str(inspect.signature(call).replace(return_annotation="")), where
             if method not in ("__init__", "close"):
                 assert two[method].__doc__ == call.__doc__, where
+            if method == "output":  # `async for` instead of `await`
+                assert inspect.isasyncgenfunction(two[method]) and inspect.isgeneratorfunction(call)
+                continue
+            assert text(inspect.signature(two[method]).return_annotation) == str(inspect.signature(call).return_annotation), where
+            assert inspect.iscoroutinefunction(two[method]) == (method not in ("__init__", "preview_url")), where
 
     # What an object has besides its methods, such as `kooka.boxes` and `box.files`.
     kooka, other = KookaBox(KEY), AsyncKookaBox(KEY)

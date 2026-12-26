@@ -19,7 +19,7 @@ from typing import Any
 
 import httpx
 import pytest
-from both import Sync
+from both import Sync, inside
 
 from kookabox import AsyncKookaBox, KookaBoxError
 
@@ -70,7 +70,7 @@ def test_keeps_files_text_and_bytes(box: Any, tmp_path: object) -> None:
 
 def test_shows_a_web_app(box: Any) -> None:
     box.files.write("/workspace/site/index.html", "from the sdk")
-    box.run("nohup python3 -m http.server 8000 --bind 0.0.0.0 --directory site > /tmp/web.log 2>&1 &")
+    box.programs.start("python3 -m http.server 8000 --bind 0.0.0.0 --directory site")
     text = ""
     for _ in range(10):
         time.sleep(0.5)
@@ -96,6 +96,61 @@ def test_changes_settings(box: Any) -> None:
     assert sorted(s.name for s in box.secrets.set({"OTHER": "x"})) == ["OTHER", "SDK_TEST"]
     box.secrets.delete("OTHER")
     assert [s.name for s in box.secrets.list()] == ["SDK_TEST"]
+
+
+def test_shows_output_while_a_command_runs(box: Any) -> None:
+    seen: list[str] = []
+    at: list[float] = []
+
+    def show(text: str) -> None:
+        seen.append(text)
+        at.append(time.monotonic())
+
+    result = box.run('for i in 1 2 3; do echo "$WHO $i"; sleep 1; done; echo oh >&2; exit 4', env={"WHO": "h\u00e9"}, on_stdout=show, on_stderr=seen.append)
+    assert (result.exit_code, result.stdout, result.stderr, result.timed_out) == (4, "h\u00e9 1\nh\u00e9 2\nh\u00e9 3\n", "oh\n", False)
+    assert "".join(seen) == result.stdout + result.stderr
+    assert at[-1] - at[0] > 1.2
+    assert box.run("echo a; sleep 9", timeout_seconds=1, on_stdout=len).timed_out
+
+
+def test_runs_programs_in_the_background(box: Any) -> None:
+    echo = box.programs.start("while read -r x; do echo got $x; done; echo bye; exit 5", stdin=True)
+    assert (echo.status, echo.exit_code) == ("running", None)
+    echo.write("one\n")
+    echo.write(b"two\n")
+    echo.close_input()
+    assert "".join(p.text for p in echo.output()) == "got one\ngot two\nbye\n"
+    assert (echo.wait().exit_code, echo.ended_by) == (5, "itself")
+    with pytest.raises(KookaBoxError) as err:
+        echo.write("x")
+    assert err.value.code == "program_ended"
+
+    # Reading stops and goes on: no gap, no doubles.
+    count = box.programs.start("i=0; while [ $i -lt 40 ]; do i=$((i+1)); echo $i; sleep 0.1; done")
+    cursor, text = None, ""
+    for pieces in (5, 5, 1000):
+        reading = count.output(cursor=cursor)
+        for n, part in enumerate(reading, 1):
+            text += part.text
+            cursor = part.cursor
+            if n == pieces:
+                break
+        reading.close()
+    assert text == "".join(f"{i}\n" for i in range(1, 41))
+
+    forever = box.programs.start("echo up; sleep 1000", env={"A": "secret-7391"})
+    assert (forever.id, "running") in [(p.id, p.status) for p in box.programs.list()]
+    assert "7391" not in str(vars(inside(box.programs.get(forever.id))))
+    now = ""
+    for _ in range(10):
+        now = now or "".join(p.text for p in forever.output(follow=False))
+    assert now == "up\n"
+    with pytest.raises(KookaBoxError) as err:
+        forever.wait(timeout_seconds=1)
+    assert err.value.code == "timeout"
+    forever.stop()
+    assert (forever.wait().ended_by, forever.exit_code) == ("stop", 143)
+    assert box.programs.start("sleep 1000", timeout_seconds=1).wait().ended_by == "time_limit"
 
 
 def test_lists_pauses_stops_and_starts(kooka: Any, box: Any) -> None:

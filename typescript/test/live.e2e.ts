@@ -38,7 +38,7 @@ describe("the real API", () => {
 
   it("shows a web app", async () => {
     await box.files.write("/workspace/site/index.html", "from the sdk");
-    await box.run("nohup python3 -m http.server 8000 --bind 0.0.0.0 --directory site > /tmp/web.log 2>&1 &");
+    await box.programs.start("python3 -m http.server 8000 --bind 0.0.0.0 --directory site");
     let text = "";
     for (let i = 0; i < 10 && text !== "from the sdk"; i++) {
       await new Promise((r) => setTimeout(r, 500));
@@ -65,6 +65,54 @@ describe("the real API", () => {
     assert.deepEqual((await box.secrets.set({ OTHER: "x" })).map((s) => s.name).sort(), ["OTHER", "SDK_TEST"]);
     await box.secrets.delete("OTHER");
     assert.deepEqual((await box.secrets.list()).map((s) => s.name), ["SDK_TEST"]);
+  });
+
+  it("shows output while a command runs", async () => {
+    const at: number[] = [];
+    const seen: string[] = [];
+    const result = await box.run('for i in 1 2 3; do echo "$WHO $i"; sleep 1; done; echo oh >&2; exit 4', { env: { WHO: "h\u00e9" }, onStdout: (text) => void (seen.push(text), at.push(Date.now())), onStderr: (text) => void seen.push(text) });
+    assert.deepEqual(result, { exitCode: 4, stdout: "h\u00e9 1\nh\u00e9 2\nh\u00e9 3\n", stderr: "oh\n", timedOut: false });
+    assert.equal(seen.join(""), result.stdout + result.stderr);
+    assert.ok(at.at(-1)! - at[0]! > 1200, "not live: " + at);
+    assert.equal((await box.run("echo a; sleep 9", { timeoutSeconds: 1, onStdout: () => {} })).timedOut, true);
+    assert.equal((await box.run("true", { cwd: "/none", onStdout: () => {} })).exitCode, 127);
+    await box.run("(sleep 6; touch /tmp/late) & echo go; wait", { signal: AbortSignal.timeout(3000), onStdout: () => {} }).catch((e) => assert.equal(e.name, "TimeoutError"));
+    await new Promise((r) => setTimeout(r, 6000));
+    assert.equal((await box.run("ls /tmp/late")).exitCode, 2);
+  });
+
+  it("runs programs in the background", async () => {
+    const echo = await box.programs.start("while read -r x; do echo got $x; done; echo bye; exit 5", { stdin: true });
+    assert.deepEqual([echo.status, echo.exitCode], ["running", null]);
+    const reading = (async () => { let all = ""; for await (const part of echo.output()) all += part.text; return all; })();
+    await Promise.all([echo.write("one\n"), echo.write("two\n"), echo.write("three\n"), echo.closeInput()]);
+    assert.equal(await reading, "got one\ngot two\ngot three\nbye\n");
+    assert.deepEqual([(await echo.wait()).exitCode, echo.endedBy], [5, "itself"]);
+    await assert.rejects(echo.write("x"), (e: KookaBoxError) => e.code === "program_ended");
+
+    // Reading stops and goes on: no gap, no doubles.
+    const count = await box.programs.start("i=0; while [ $i -lt 40 ]; do i=$((i+1)); echo $i; sleep 0.1; done");
+    let cursor: string | undefined, all = "";
+    for (let round = 0; round < 3; round++) {
+      let pieces = 0;
+      for await (const part of count.output({ cursor })) {
+        all += part.text;
+        cursor = part.cursor;
+        if (round < 2 && ++pieces === 5) break;
+      }
+    }
+    assert.equal(all, Array.from({ length: 40 }, (_, i) => i + 1 + "\n").join(""));
+
+    const forever = await box.programs.start("echo up; sleep 1000", { env: { A: "secret-7391" } });
+    assert.ok((await box.programs.list()).some((p) => p.id === forever.id && p.status === "running"));
+    assert.doesNotMatch(JSON.stringify(await box.programs.get(forever.id)), /7391/);
+    let now = "";
+    for (let i = 0; i < 10 && !now; i++) for await (const part of forever.output({ follow: false })) now += part.text;
+    assert.equal(now, "up\n");
+    await assert.rejects(forever.wait({ timeoutSeconds: 1 }), (e: KookaBoxError) => e.code === "timeout");
+    await forever.stop();
+    assert.deepEqual([(await forever.wait()).endedBy, forever.exitCode], ["stop", 143]);
+    assert.equal((await (await box.programs.start("sleep 1000", { timeoutSeconds: 1 })).wait()).endedBy, "time_limit");
   });
 
   it("lists, pauses, stops and starts", async () => {

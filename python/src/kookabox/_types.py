@@ -82,6 +82,42 @@ class CommandResult:
     """There was more output than fits in one answer, and the rest was dropped."""
 
 
+class ProgramData:
+    """A program's details as they were at the last call. `refresh()` reads them again."""
+
+    id: str
+    command: str
+    """We keep it and show it, so never put keys in it."""
+    cwd: str
+    user: Literal["sandbox", "root"]
+    stdin: bool
+    """Whether it takes input."""
+    timeout_seconds: int | None
+    pid: int | None
+    """Its process number in the box."""
+    status: Literal["running", "ended"]
+    exit_code: int | None
+    """None while it runs, and when its box ended it."""
+    ended_by: Literal["itself", "stop", "time_limit", "box"] | None
+    """`box`: the box stopped, fell asleep or went down."""
+    started_at: int
+    ended_at: int | None
+
+
+@dataclass(frozen=True)
+class ProgramOutput:
+    """A piece of a program's output."""
+
+    stream: Literal["stdout", "stderr"]
+    text: str
+    data: bytes
+    """The same, exactly as the program wrote it."""
+    cursor: str
+    """Where the next piece begins, for `output(cursor=...)`."""
+    skipped: int = 0
+    """So many bytes before this piece are gone, because the program wrote faster than you read, or long ago."""
+
+
 @dataclass(frozen=True)
 class UploadedFile:
     path: str
@@ -159,6 +195,6 @@ def _read(hint: Any, value: Any) -> Any:
     return value
 
 
-def fill(box: BoxData, value: dict[str, Any]) -> None:
-    for name, hint in hints(BoxData).items():
-        setattr(box, name, _read(hint, value.get(name)))
+def fill(thing: T, cls: type[T], value: dict[str, Any]) -> None:
+    for name, hint in hints(cls).items():
+        setattr(thing, name, _read(hint, value.get(name)))

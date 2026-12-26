@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
+from contextlib import closing
 from typing import Any, List, Literal
 from urllib.parse import quote
 
 from ._errors import KookaBoxError
 from ._http import Data, Http
+from ._programs import BoxPrograms, LiveRun
 from ._types import BoxData, CommandResult, OnTimeout, SecretInfo, UploadedFile, fill, read
 
 
@@ -13,7 +16,7 @@ class BoxBase(BoxData):
     """What `Box` and `AsyncBox` have in common: everything that needs no call."""
 
     def __init__(self, data: dict[str, Any]) -> None:
-        fill(self, data)
+        fill(self, BoxData, data)
         self._path = "/v1/boxes/" + quote(self.id, safe="")
 
     def __repr__(self) -> str:
@@ -37,10 +40,16 @@ class BoxBase(BoxData):
         return 0
 
 
-def command_call(command: str, cwd: str | None, timeout_seconds: int | None, user: str | None) -> dict[str, Any]:
-    body = {"command": command, "cwd": cwd, "timeout_seconds": timeout_seconds, "user": user}
+def command_body(command: str, cwd: str | None, timeout_seconds: int | None, user: str | None, env: dict[str, str] | None) -> dict[str, Any]:
+    return {"command": command, "cwd": cwd, "timeout_seconds": timeout_seconds, "user": user, "env": env}
+
+
+LIVE = {"stream": True, "encoding": "base64"}
+
+
+def command_timeout(timeout_seconds: int | None) -> float:
     # The API stops the command. The longer time here is for when no answer comes at all.
-    return {"body": body, "timeout": (timeout_seconds or 60) + 60}
+    return (timeout_seconds or 60) + 60
 
 
 class Box(BoxBase):
@@ -48,25 +57,41 @@ class Box(BoxBase):
 
     files: BoxFiles
     secrets: BoxSecrets
+    programs: BoxPrograms
+    """Programs that run in the background."""
 
     def __init__(self, http: Http, data: dict[str, Any]) -> None:
         super().__init__(data)
         self._http = http
         self.files = BoxFiles(http, self._path)
         self.secrets = BoxSecrets(http, self._path)
+        self.programs = BoxPrograms(http, self._path)
 
     def _update(self, method: str, rest: str, body: dict[str, Any] | None = None) -> Box:
-        fill(self, self._http.json(method, self._path + rest, body=body, timeout=120))
+        fill(self, BoxData, self._http.json(method, self._path + rest, body=body, timeout=120))
         return self
 
-    def run(self, command: str, *, cwd: str | None = None, timeout_seconds: int | None = None, user: Literal["sandbox", "root"] | None = None) -> CommandResult:
+    def run(
+        self, command: str, *, cwd: str | None = None, timeout_seconds: int | None = None, user: Literal["sandbox", "root"] | None = None,
+        env: dict[str, str] | None = None, on_stdout: Callable[[str], object] | None = None, on_stderr: Callable[[str], object] | None = None,
+    ) -> CommandResult:
         """Runs a shell command and waits until it is done. It doesn't raise when the command fails: look at `exit_code`.
 
         cwd: the folder to run in. Default: `/workspace`.
         timeout_seconds: stop the command after this long, up to 900. Default: 60.
         user: default `sandbox`.
+        env: environment variables for this command only. They win over the box's secrets of the same name. We don't keep them.
+        on_stdout, on_stderr: called with the output while the command runs. The command waits when your function is slow. With the async client it can be async.
         """
-        return read(CommandResult, self._http.json("POST", self._path + "/exec", **command_call(command, cwd, timeout_seconds, user)))
+        body = command_body(command, cwd, timeout_seconds, user, env)
+        if on_stdout is None and on_stderr is None:
+            return read(CommandResult, self._http.json("POST", self._path + "/exec", body=body, timeout=command_timeout(timeout_seconds)))
+        live = LiveRun(on_stdout, on_stderr)
+        with closing(self._http.lines("POST", self._path + "/exec", body={**body, **LIVE})) as lines:
+            for line in lines:
+                for show, text in live.add(line):
+                    show(text)
+        return live.result()
 
     def wait_for_packages(self, *, timeout_seconds: float = 600) -> Box:
         """Waits until the packages from `create()` are installed. Raises `packages_failed` when they can't be."""

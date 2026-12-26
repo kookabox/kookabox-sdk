@@ -1,6 +1,7 @@
 import { KookaBoxError } from "./errors.js";
-import type { CallOptions, Http } from "./http.js";
-import type { BoxData, CommandResult, RunOptions, SecretInfo, UploadedFile } from "./types.js";
+import { bytesOf, decoder, joined, type CallOptions, type Http } from "./http.js";
+import { BoxPrograms } from "./programs.js";
+import type { BoxData, CommandResult, LiveOptions, RunOptions, SecretInfo, UploadedFile } from "./types.js";
 
 const at = (id: string, rest = "") => "/v1/boxes/" + encodeURIComponent(id) + rest;
 
@@ -11,6 +12,8 @@ export class Box {
   readonly #http: Http;
   readonly files: BoxFiles;
   readonly secrets: BoxSecrets;
+  /** Programs that run in the background. */
+  readonly programs: BoxPrograms;
 
   /** Use `kooka.boxes` to get one. */
   constructor(http: Http, data: BoxData) {
@@ -18,6 +21,7 @@ export class Box {
     Object.assign(this, data);
     this.files = new BoxFiles(http, data.id);
     this.secrets = new BoxSecrets(http, data.id);
+    this.programs = new BoxPrograms(http, at(data.id));
   }
 
   async #update(method: string, rest: string, json?: unknown, options?: CallOptions): Promise<this> {
@@ -26,15 +30,32 @@ export class Box {
     return Object.assign(this, data);
   }
 
-  /** Runs a shell command and waits until it is done. It doesn't throw when the command fails: look at `exitCode`. */
-  async run(command: string, options: RunOptions & CallOptions = {}): Promise<CommandResult> {
-    const { cwd, timeoutSeconds, user, signal } = options;
+  /**
+   * Runs a shell command and waits until it is done. It doesn't throw when the command fails: look at `exitCode`.
+   * With `onStdout` or `onStderr` you also get the output while it runs.
+   */
+  async run(command: string, options: RunOptions & LiveOptions & CallOptions = {}): Promise<CommandResult> {
+    const { cwd, timeoutSeconds, user, env, onStdout, onStderr, signal } = options;
+    const json = { command, cwd, timeout_seconds: timeoutSeconds, user, env };
+    if (onStdout || onStderr) return this.#runLive(json, { onStdout, onStderr }, signal);
     return this.#http.json("POST", at(this.id, "/exec"), {
-      json: { command, cwd, timeout_seconds: timeoutSeconds, user },
+      json,
       // The API stops the command. This is for when no answer comes at all.
       timeoutMs: ((timeoutSeconds ?? 60) + 60) * 1000,
       signal,
     });
+  }
+
+  async #runLive(json: object, { onStdout, onStderr }: LiveOptions, signal?: AbortSignal): Promise<CommandResult> {
+    const stdout = new Shown(onStdout), stderr = new Shown(onStderr);
+    for await (const line of this.#http.lines("POST", at(this.id, "/exec"), { json: { ...json, stream: true, encoding: "base64" }, signal })) {
+      if (line.type === "stdout") await stdout.add(bytesOf(line.data));
+      if (line.type === "stderr") await stderr.add(bytesOf(line.data));
+      if (line.type !== "end") continue;
+      const result = { exitCode: line.exit_code ?? -1, stdout: await stdout.all(), stderr: await stderr.all(), timedOut: line.ended_by === "time_limit" };
+      return stdout.cut || stderr.cut ? { ...result, truncated: true } : result;
+    }
+    throw new KookaBoxError("connection_failed", "The connection to the box was lost, and the command was stopped.", 200);
   }
 
   /** The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0. */
@@ -127,6 +148,35 @@ export class Box {
   /** Deletes the box and every file in it, for good. */
   async delete(options?: CallOptions): Promise<void> {
     await this.#http.json("DELETE", at(this.id), { timeoutMs: 120_000, ...options });
+  }
+}
+
+/** One stream of a live command: shows all of it, and keeps as much as a normal answer has. */
+class Shown {
+  static readonly #most = 4 * 1024 * 1024;
+  readonly #show: LiveOptions["onStdout"];
+  readonly #decoder = decoder();
+  readonly #kept: Uint8Array[] = [];
+  #size = 0;
+  cut = false;
+
+  constructor(show: LiveOptions["onStdout"]) {
+    this.#show = show;
+  }
+
+  async add(bytes: Uint8Array): Promise<void> {
+    const kept = bytes.subarray(0, Shown.#most - this.#size);
+    this.cut ||= kept.length < bytes.length;
+    if (kept.length > 0) this.#kept.push(kept);
+    this.#size += kept.length;
+    const text = this.#decoder.decode(bytes, { stream: true });
+    if (text) await this.#show?.(text);
+  }
+
+  async all(): Promise<string> {
+    const half = this.#decoder.decode(); // half a letter, at the very end
+    if (half) await this.#show?.(half);
+    return decoder().decode(joined(this.#kept));
   }
 }
 
