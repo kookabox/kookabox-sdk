@@ -32,7 +32,34 @@ A command is stopped after 60 seconds, unless you give it more time, up to 900 s
 box.run("npm test", timeout_seconds=600)
 ```
 
+To see the output while it runs:
+
+```python
+box.run("npm test", on_stdout=lambda text: print(text, end=""), on_stderr=lambda text: print(text, end=""))
+```
+
 If your program ends or the connection is lost, the command is stopped too. Start anything longer in the background.
+
+## Programs in the background
+
+A program in the box doesn't need a connection. It runs until it ends, you stop it, or the box stops or falls asleep.
+
+```python
+server = box.programs.start("npm run dev")
+
+for part in server.output():
+    print(part.text, end="")
+    if "ready" in part.text:
+        break  # The program goes on.
+
+server.stop()
+```
+
+- `output()` also gives what was written before, up to the last 2 MB. It finds its way back after a lost connection.
+- `wait()` waits for the end: `server.wait().exit_code`.
+- Start it with `stdin=True` to send input: `program.write("yes\n")`, and `close_input()` when that was all.
+- `box.programs.list()` shows what runs, and `box.programs.get(id)` gets one back, from another process too.
+- A box runs up to 8 at a time. A quiet program doesn't keep a box awake.
 
 ## Files
 
@@ -52,7 +79,7 @@ Start it in the background, listening on `0.0.0.0`:
 
 ```python
 box.files.write("/workspace/site/index.html", "<h1>Hello</h1>")
-box.run("nohup python3 -m http.server 8000 --bind 0.0.0.0 --directory site > /tmp/app.log 2>&1 &")
+box.programs.start("python3 -m http.server 8000 --bind 0.0.0.0 --directory site")
 print(box.preview_url(8000))
 ```
 
@@ -73,7 +100,8 @@ box.wait_for_packages()
 
 ## Async
 
-`AsyncKookaBox` has the same methods and options, with `await` before each call. Only `preview_url()` needs no `await`.
+`AsyncKookaBox` has the same methods and options, with `await` before each call. Only `preview_url()` needs no `await`, and a program's
+output is read with `async for part in program.output()`.
 
 ```python
 import asyncio
@@ -107,7 +135,7 @@ except KookaBoxError as err:
 ```
 
 [All error codes](https://docs.kookabox.dev/reference/errors). After "too many requests" the SDK waits and tries again. Calls that only read are also
-repeated when the connection fails. Making a box or running a command never is, because it could happen twice.
+repeated when the connection fails. Making a box, running a command or starting a program never is, because it could happen twice.
 
 ## Good to know
 

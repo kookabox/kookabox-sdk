@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import gzip
 import io
 import json
@@ -15,7 +14,7 @@ from both import inside
 from fake import Answer, sample, schemas, soon
 
 import kookabox
-from kookabox import KookaBoxError, _async_box, _http
+from kookabox import KookaBoxError
 
 KEY = "kb_live_do_not_show"
 
@@ -48,18 +47,7 @@ class Fails:
         return True
 
 
-@pytest.fixture(autouse=True)
-def quick(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    waits: list[float] = []
-    monkeypatch.setattr(_http.time, "sleep", waits.append)
-    monkeypatch.setattr(_http, "time", type("Clock", (), {"sleep": staticmethod(waits.append), "monotonic": staticmethod(time.monotonic)}))
-
-    async def sleep(seconds: float) -> None:
-        waits.append(seconds)
-
-    for module in (_http, _async_box):
-        monkeypatch.setattr(module, "asyncio", type("Asyncio", (), {"sleep": staticmethod(sleep), "to_thread": staticmethod(asyncio.to_thread)}))
-    return waits
+pytestmark = pytest.mark.usefixtures("quick")
 
 
 def test_sends_the_key_and_never_shows_it(fake: Any, client: Any) -> None:

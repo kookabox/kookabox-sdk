@@ -6,7 +6,7 @@ import json as jsonlib
 import os
 import stat
 import time
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Generator, Iterator
 from typing import IO, Any, Union
 
 import httpx
@@ -19,6 +19,8 @@ Data = Union[str, bytes, bytearray, IO[bytes]]
 TRIES = 3
 LONGEST_WAIT = 30.0
 """Longer than this isn't waited for: the caller gets the error."""
+QUIET = 60.0
+"""A live answer sends something at least every 20 seconds. After this long without anything, the connection is lost."""
 PART = 65536
 FILES = 900.0
 """A big file takes long, so files have no `timeout`. This is how long nothing at all may arrive."""
@@ -66,6 +68,24 @@ class Http(_HttpBase):
                 wait = call.after_error(res, answer.whole())
             time.sleep(wait)
 
+    def lines(self, method: str, path: str, *, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None) -> Generator[dict[str, Any], None, None]:
+        """An answer with one JSON object per line, as they come. It raises when the connection is lost, but an answer can also just stop:
+        only the last line tells that it is complete."""
+        call = self._call(method, path, QUIET, body, params, None)
+        while True:
+            res: httpx.Response | None = None
+            try:
+                with self._client.stream(content=call.content if isinstance(call.content, bytes) else None, **call.options) as res:
+                    if res.is_success:
+                        lines = _Lines(res.status_code)
+                        for part in res.iter_bytes():
+                            yield from lines.add(part)
+                        return
+                    wait = call.after_error(res, res.read())
+            except httpx.TransportError as err:
+                raise _lost(err, res) from err
+            time.sleep(wait)
+
 
 class AsyncHttp(_HttpBase):
     def __init__(self, key: str, base: str, client: httpx.AsyncClient | None) -> None:
@@ -100,6 +120,25 @@ class AsyncHttp(_HttpBase):
                 wait = call.after_error(res, answer.whole())
             await asyncio.sleep(wait)
 
+    async def lines(self, method: str, path: str, *, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None) -> AsyncGenerator[dict[str, Any], None]:
+        """An answer with one JSON object per line, as they come. It raises when the connection is lost, but an answer can also just stop:
+        only the last line tells that it is complete."""
+        call = self._call(method, path, QUIET, body, params, None)
+        while True:
+            res: httpx.Response | None = None
+            try:
+                async with self._client.stream(content=_async_content(call.content), **call.options) as res:
+                    if res.is_success:
+                        lines = _Lines(res.status_code)
+                        async for part in res.aiter_bytes():
+                            for line in lines.add(part):
+                                yield line
+                        return
+                    wait = call.after_error(res, await res.aread())
+            except httpx.TransportError as err:
+                raise _lost(err, res) from err
+            await asyncio.sleep(wait)
+
 
 class _Call:
     """One call: what to send, and whether to try again. Only reading is repeated after a failure. Another call may have worked,
@@ -132,13 +171,9 @@ class _Call:
     def after_failure(self, err: httpx.TransportError, res: httpx.Response | None) -> float:
         """How many seconds to wait before the next try. Raises when there is none."""
         self._tries += 1
-        if isinstance(err, (httpx.ReadTimeout, httpx.WriteTimeout)):
-            raise KookaBoxError("timeout", "KookaBox didn't answer in time.") from err
-        if self._reads and self._tries < TRIES:
+        if self._reads and self._tries < TRIES and not isinstance(err, _LATE):
             return 0.5 * self._tries
-        if res is None:
-            raise KookaBoxError("connection_failed", "KookaBox couldn't be reached.") from err
-        raise KookaBoxError("connection_failed", "The connection to KookaBox was lost during the answer.", res.status_code) from err
+        raise _lost(err, res) from err
 
     def after_error(self, res: httpx.Response, answer: bytes) -> float:
         """The same, for an answer that is an error."""
@@ -149,6 +184,35 @@ class _Call:
         if not again or self._tries >= TRIES or wait > LONGEST_WAIT or (isinstance(self.content, _File) and self.content.size is None):
             raise _error_of(res.status_code, answer)
         return wait
+
+
+_LATE = (httpx.ReadTimeout, httpx.WriteTimeout)
+
+
+def _lost(err: httpx.TransportError, res: httpx.Response | None) -> KookaBoxError:
+    if isinstance(err, _LATE):
+        return KookaBoxError("timeout", "KookaBox didn't answer in time.")
+    if res is None:
+        return KookaBoxError("connection_failed", "KookaBox couldn't be reached.")
+    return KookaBoxError("connection_failed", "The connection to KookaBox was lost during the answer.", res.status_code)
+
+
+class _Lines:
+    def __init__(self, status: int) -> None:
+        self._status = status
+        self._rest: list[bytes] = []
+
+    def add(self, part: bytes) -> list[dict[str, Any]]:
+        first, *more = part.split(b"\n")
+        self._rest.append(first)
+        if not more:
+            return []
+        whole = [b"".join(self._rest), *more[:-1]]
+        self._rest = [more[-1]]
+        try:
+            return [jsonlib.loads(line) for line in whole if line]
+        except ValueError as err:
+            raise KookaBoxError("connection_failed", "The answer from KookaBox couldn't be read.", self._status) from err
 
 
 class _File:
@@ -216,6 +280,8 @@ class _Answer:
 
 
 def _read_json(status: int, content: bytes) -> Any:
+    if status == 204:
+        return None
     try:
         answer = jsonlib.loads(content)
     except ValueError as err:

@@ -32,6 +32,8 @@ class Async:
     def blocking(self, value: Any) -> Any:
         if inspect.iscoroutine(value):
             return self.blocking(self.loop.run_until_complete(value))
+        if inspect.isasyncgen(value):
+            return self.each(value)
         if inspect.ismethod(value):
             return lambda *args, **options: self.blocking(value(*args, **{k: inside(v) for k, v in options.items()}))
         if isinstance(value, list):
@@ -39,6 +41,16 @@ class Async:
         if type(value).__name__.startswith("Async"):  # The same one again for the same thing, so that `is` works.
             return self.seen.setdefault(id(value), Blocking(self, value))
         return value
+
+    def each(self, values: Any) -> Any:
+        try:
+            while True:
+                try:
+                    yield self.loop.run_until_complete(anext(values))
+                except StopAsyncIteration:
+                    return
+        finally:
+            self.loop.run_until_complete(values.aclose())
 
     def close(self) -> None:
         self.loop.run_until_complete(self.loop.shutdown_asyncgens())

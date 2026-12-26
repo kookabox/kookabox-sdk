@@ -31,7 +31,7 @@ export function sample(schema: any): any {
 }
 
 export type Seen = { method: string; path: string; query: URLSearchParams; headers: IncomingMessage["headers"]; body: string };
-type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean; /** Never ends. With a body, the answer starts. */ stuck?: boolean };
+type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean; /** Never ends. With a body, the answer starts. */ stuck?: boolean; /** The body starts, and then the connection breaks. */ breaks?: boolean };
 
 /** The real API's calls, answered with samples. `answers` come first, one for each call. */
 export async function fakeApi(...answers: Answer[]) {
@@ -52,11 +52,14 @@ export async function fakeApi(...answers: Answer[]) {
         res.on("close", () => hungUp++);
         return void (answer.body && res.writeHead(200).write(answer.body));
       }
+      if (answer?.breaks) return void res.writeHead(200).write(answer.body, () => setTimeout(() => res.destroy(), 50));
       if (answer) return void res.writeHead(answer.status ?? 200, answer.headers).end(answer.body ?? "");
       const route = routes.find((r) => r.method === req.method && r.at.test(url.pathname));
       if (!route) return void res.writeHead(404).end();
       operations.add(route.op.operationId);
       const content: any = Object.entries<any>(route.op.responses).find(([status]) => Number(status) < 300)![1].content;
+      if (!content) return void res.writeHead(204).end();
+      if (content["application/x-ndjson"] && (!content["application/json"] || JSON.parse(body).stream)) return void res.writeHead(200).end(content["application/x-ndjson"].examples.Example.value);
       if (!content["application/json"]) return void res.writeHead(200).end("file text");
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(sample(content["application/json"].schema)));
     });

@@ -32,7 +32,34 @@ A command is stopped after 60 seconds, unless you give it more time, up to 900 s
 await box.run("npm test", { timeoutSeconds: 600 });
 ```
 
+To see the output while it runs:
+
+```ts
+await box.run("npm test", { onStdout: (text) => process.stdout.write(text), onStderr: (text) => process.stderr.write(text) });
+```
+
 If you stop waiting, with `signal`, or if the connection is lost, the command is stopped too. Start anything longer in the background.
+
+## Programs in the background
+
+A program doesn't need a connection. It runs until it ends, you stop it, or the box stops or falls asleep.
+
+```ts
+const server = await box.programs.start("npm run dev");
+
+for await (const part of server.output()) {
+  process.stdout.write(part.text);
+  if (part.text.includes("ready")) break; // The program goes on.
+}
+
+await server.stop();
+```
+
+- `output()` also gives what was written before, up to the last 2 MB. It finds its way back after a lost connection.
+- `wait()` waits for the end: `const { exitCode } = await server.wait()`.
+- Start it with `{ stdin: true }` to send input: `await program.write("yes\n")`, and `closeInput()` when that was all.
+- `box.programs.list()` shows what runs, and `box.programs.get(id)` gets one back, from another process too.
+- A box runs up to 8 at a time. A quiet program doesn't keep a box awake.
 
 ## Files
 
@@ -49,7 +76,7 @@ Start it in the background, listening on `0.0.0.0`:
 
 ```ts
 await box.files.write("/workspace/site/index.html", "<h1>Hello</h1>");
-await box.run("nohup python3 -m http.server 8000 --bind 0.0.0.0 --directory site > /tmp/app.log 2>&1 &");
+await box.programs.start("python3 -m http.server 8000 --bind 0.0.0.0 --directory site");
 console.log(box.previewUrl(8000));
 ```
 
@@ -80,7 +107,7 @@ try {
 ```
 
 [All error codes](https://docs.kookabox.dev/reference/errors). After "too many requests" the SDK waits and tries again. Calls that only read are also
-repeated when the connection fails. Making a box or running a command never is, because it could happen twice.
+repeated when the connection fails. Making a box, running a command or starting a program never is, because it could happen twice.
 
 ## Good to know
 

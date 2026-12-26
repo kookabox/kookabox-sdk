@@ -27,7 +27,14 @@ describe("the SDK and the API", () => {
     await box.setStartCommand("npm start");
     await box.setSpendLimit(5);
     assert.equal(await box.startCommandOutput(), "text");
-    assert.equal((await box.run("ls", { cwd: "/", timeoutSeconds: 5, user: "root" })).exitCode, 1);
+    assert.equal((await box.run("ls", { cwd: "/", timeoutSeconds: 5, user: "root", env: { A_B: "x" } })).exitCode, 1);
+    assert.equal((await box.run("ls", { cwd: "/", timeoutSeconds: 5, user: "root", env: { A_B: "x" }, onStdout: () => {} })).exitCode, 0);
+    const program = await box.programs.start("ls", { cwd: "/", timeoutSeconds: 5, user: "root", env: { A_B: "x" }, stdin: true });
+    await box.programs.list();
+    await box.programs.get("text");
+    for await (const part of program.output({ cursor: "1" })) assert.equal(part.stream, "stdout");
+    await Promise.all([program.write("a"), program.write("b"), program.closeInput()]);
+    assert.equal(await program.stop("KILL"), program);
     assert.deepEqual(await box.secrets.set({ A_B: "x" }), [{ name: "text", updatedAt: 1 }]);
     await box.secrets.list();
     await box.secrets.delete("A_B");
@@ -42,11 +49,11 @@ describe("the SDK and the API", () => {
     assert.deepEqual(all.filter((id) => !LEFT_OUT.test(id) && !fake.operations.has(id)), []);
 
     // Every field of every body, by its name in the API.
-    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0 };
+    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0 };
     for (const [path, methods] of Object.entries<any>(api.paths)) {
       const ref = methods.post?.requestBody?.content["application/json"]?.schema.$ref?.split("/").pop();
       if (!(ref in bodies)) continue;
-      const sent = JSON.parse(fake.seen.find((s) => s.method === "POST" && s.path === path.replace("{id}", "text"))!.body);
+      const sent = Object.assign({}, ...fake.seen.filter((s) => s.method === "POST" && s.path === path.replace(/\{\w+\}/g, "text")).map((s) => JSON.parse(s.body)));
       const schema = api.components.schemas[ref];
       assert.deepEqual(Object.keys(sent).sort(), Object.keys(schema.properties).sort(), ref);
       for (const key of ["resources", "packages"]) if (sent[key]) assert.deepEqual(Object.keys(sent[key]).sort(), Object.keys(schema.properties[key].properties).sort());
@@ -95,12 +102,16 @@ describe("the SDK and the API", () => {
     };
     const { CreateBox, RunCommand, ...schemas } = api.components.schemas;
     const { resources, ...create } = CreateBox.properties;
-    const { command: _, ...run } = RunCommand.properties;
+    // stream and encoding are up to the SDK: onStdout and onStderr use them.
+    const { command: _, stream: _s, encoding: _e, ...run } = RunCommand.properties;
+    const { command: _c, ...start } = schemas.StartProgram.properties;
     const pairs: Record<string, any> = {
       BoxData: schemas.Box, CommandResult: schemas.CommandResult, UploadedFile: schemas.UploadedFile, Image: schemas.Image, Balance: schemas.Balance,
       SecretInfo: schemas.SecretList.properties.data.items,
       CreateBoxOptions: { type: "object", properties: { ...create, ...resources.properties } },
       RunOptions: { type: "object", properties: run },
+      ProgramData: schemas.Program,
+      StartProgramOptions: { type: "object", properties: start },
     };
     for (const [name, schema] of Object.entries(pairs)) compare(name, checker.getDeclaredTypeOfSymbol(exported.find((s) => s.name === name)!), schema);
     assert.deepEqual(wrong, []);

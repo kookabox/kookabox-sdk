@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 import types
 import typing
 from dataclasses import is_dataclass
@@ -15,6 +16,7 @@ import kookabox
 from kookabox import _types
 from kookabox._box import Box
 from kookabox._client import Boxes
+from kookabox._programs import BoxPrograms
 
 # Custom domains are only by request during the free preview.
 LEFT_OUT = "domains_"
@@ -37,7 +39,16 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     box.set_start_command("npm start")
     box.set_spend_limit(5)
     assert box.start_command_output() == "text"
-    assert box.run("ls", cwd="/", timeout_seconds=5, user="root").exit_code == 1
+    all_of_it: dict[str, Any] = {"cwd": "/", "timeout_seconds": 5, "user": "root", "env": {"A_B": "x"}}
+    assert box.run("ls", **all_of_it).exit_code == 1
+    assert box.run("ls", **all_of_it, on_stdout=len).exit_code == 0
+    program = box.programs.start("ls", **all_of_it, stdin=True)
+    box.programs.list()
+    box.programs.get("text")
+    assert [part.stream for part in program.output(cursor="1")] == ["stdout"]
+    program.write("a")
+    program.close_input()
+    assert program.stop("KILL") is program
     assert box.secrets.set({"A_B": "x"}) == [kookabox.SecretInfo("text", 1)]
     box.secrets.list()
     box.secrets.delete("A_B")
@@ -57,13 +68,13 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         ref = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {}).get("$ref", "").split("/")[-1]
         if not ref or op["operationId"].startswith(LEFT_OUT):
             continue
-        sent = json.loads(next(s for s in api.seen if s.method == method and s.path == path.replace("{id}", "text")).body)
+        sent = {k: v for s in api.seen if s.method == method and s.path == re.sub(r"\{\w+\}", "text", path) for k, v in json.loads(s.body).items()}
         properties = schemas[ref]["properties"]
         assert set(sent) == set(properties), ref
         for key in {"resources", "packages"} & set(sent):
             assert set(sent[key]) == set(properties[key]["properties"]), key
         checked += 1
-    assert checked == 7
+    assert checked == 10
 
 
 def compare(where: str, hint: Any, schema: Any, wrong: list[str]) -> None:
@@ -118,23 +129,25 @@ def test_the_types_are_those_of_the_api() -> None:
     wrong: list[str] = []
     for name, schema in {
         "BoxData": schemas["Box"], "CommandResult": schemas["CommandResult"], "UploadedFile": schemas["UploadedFile"], "Image": schemas["Image"],
-        "Balance": schemas["Balance"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
+        "Balance": schemas["Balance"], "ProgramData": schemas["Program"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
     }.items():
         cls = getattr(_types, name)
-        assert is_dataclass(cls) or name == "BoxData"
+        assert is_dataclass(cls) or name in ("BoxData", "ProgramData")
         compare_class(name, cls, schema, wrong)
 
     create = dict(schemas["CreateBox"]["properties"])
     create.update(create.pop("resources")["properties"])
-    for call, properties in ((Boxes.create, create), (Box.run, schemas["RunCommand"]["properties"])):
+    # stream and encoding are up to the SDK: on_stdout and on_stderr use them.
+    run = {k: v for k, v in schemas["RunCommand"]["properties"].items() if k not in ("stream", "encoding")}
+    for call, properties in ((Boxes.create, create), (Box.run, run), (BoxPrograms.start, schemas["StartProgram"]["properties"])):
         given = typing.get_type_hints(call)
         for name in inspect.signature(call).parameters:
-            if name not in ("self", "command"):
+            if name not in ("self", "command", "on_stdout", "on_stderr"):
                 hint = given[name]
                 rest = [a for a in typing.get_args(hint) if a is not type(None)]
                 assert len(rest) < len(typing.get_args(hint)), name
                 compare(f"{call.__name__}({name})", rest[0], properties[name], wrong)
-        assert set(inspect.signature(call).parameters) - {"self"} == set(properties)
+        assert set(inspect.signature(call).parameters) - {"self", "on_stdout", "on_stderr"} == set(properties)
     assert wrong == []
 
 
