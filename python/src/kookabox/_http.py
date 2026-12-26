@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import json as jsonlib
 import os
 import stat
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from typing import IO, Any, Union
 
 import httpx
@@ -18,15 +19,26 @@ Data = Union[str, bytes, bytearray, IO[bytes]]
 TRIES = 3
 LONGEST_WAIT = 30.0
 """Longer than this isn't waited for: the caller gets the error."""
+PART = 65536
 FILES = 900.0
 """A big file takes long, so files have no `timeout`. This is how long nothing at all may arrive."""
 
 
-class Http:
-    def __init__(self, key: str, base: str, client: httpx.Client | None) -> None:
+class _HttpBase:
+    """What the two clients have in common: everything but the sending and the waiting."""
+
+    def __init__(self, key: str, base: str) -> None:
         # Not an attribute with a readable value, so that logging a client or a box never shows the key.
         self._headers: Callable[[], dict[str, str]] = lambda: {"authorization": "Bearer " + key, "user-agent": "kookabox-python/" + __version__}
         self._base = base
+
+    def _call(self, method: str, path: str, timeout: float | None, body: dict[str, Any] | None, params: dict[str, str | None] | None, data: Data | None) -> _Call:
+        return _Call(method, self._base + path, self._headers(), timeout, body, params, data)
+
+
+class Http(_HttpBase):
+    def __init__(self, key: str, base: str, client: httpx.Client | None) -> None:
+        super().__init__(key, base)
         self._ours = client is None
         self._client = client or httpx.Client()
 
@@ -35,61 +47,108 @@ class Http:
             self._client.close()
 
     def json(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> Any:
-        status, content = self.send(method, path, timeout=timeout, body=body, params=params, data=data)
-        try:
-            answer = jsonlib.loads(content)
-        except ValueError as err:
-            raise KookaBoxError("connection_failed", "The answer from KookaBox couldn't be read.", status) from err
-        # The answer to a long command starts before the command is done, so a late error comes with status 200.
-        error = _error_in(answer, status)
-        if error:
-            raise error
-        return answer
+        return _read_json(*self.send(method, path, timeout=timeout, body=body, params=params, data=data))
 
     def send(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> tuple[int, bytes]:
-        """Only reading is repeated after a failure. Another call may have worked, and would then happen twice."""
-        headers = self._headers()
-        content: bytes | _File | None = None
-        if body is not None:
-            content = jsonlib.dumps({k: v for k, v in body.items() if v is not None}).encode()
-            headers["content-type"] = "application/json"
-        elif data is not None:
-            content = data.encode() if isinstance(data, str) else bytes(data) if isinstance(data, (bytes, bytearray)) else _File(data)
-            headers["content-type"] = "application/octet-stream"
-        if isinstance(content, _File) and content.size is not None:
-            headers["content-length"] = str(content.size)
-        query = {k: v for k, v in (params or {}).items() if v is not None}
-
-        tries = 0
+        call = self._call(method, path, timeout, body, params, data)
         while True:
-            tries += 1
             res: httpx.Response | None = None
             try:
-                # No redirects: the key goes to our address only.
-                with self._client.stream(
-                    method, self._base + path, params=query, headers=headers, content=content.parts() if isinstance(content, _File) else content, follow_redirects=False,
-                    timeout=httpx.Timeout(timeout or FILES, connect=30),
-                ) as res:
-                    answer = _read_all(res, timeout)
-            except (httpx.ReadTimeout, httpx.WriteTimeout) as err:
-                raise KookaBoxError("timeout", "KookaBox didn't answer in time.") from err
+                with self._client.stream(content=call.content.parts() if isinstance(call.content, _File) else call.content, **call.options) as res:
+                    answer = _Answer(timeout)
+                    for part in res.iter_bytes():
+                        answer.add(part)
             except httpx.TransportError as err:
-                if method == "GET" and tries < TRIES:
-                    time.sleep(0.5 * tries)
-                    continue
-                if res is None:
-                    raise KookaBoxError("connection_failed", "KookaBox couldn't be reached.") from err
-                raise KookaBoxError("connection_failed", "The connection to KookaBox was lost during the answer.", res.status_code) from err
-            if res.is_success:
-                return res.status_code, answer
-
-            error = _error_of(res.status_code, answer)
-            # After a 429 the call never ran, so any call may be repeated.
-            again = res.status_code == 429 or (method == "GET" and res.status_code in (502, 503))
-            wait = _seconds(res.headers.get("retry-after"), 0.5 * tries)
-            if not again or tries >= TRIES or wait > LONGEST_WAIT or (isinstance(content, _File) and content.size is None):
-                raise error
+                wait = call.after_failure(err, res)
+            else:
+                if res.is_success:
+                    return res.status_code, answer.whole()
+                wait = call.after_error(res, answer.whole())
             time.sleep(wait)
+
+
+class AsyncHttp(_HttpBase):
+    def __init__(self, key: str, base: str, client: httpx.AsyncClient | None) -> None:
+        super().__init__(key, base)
+        self._ours = client is None
+        self._client = client or httpx.AsyncClient()
+
+    async def close(self) -> None:
+        if self._ours:
+            await self._client.aclose()
+
+    async def json(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> Any:
+        return _read_json(*await self.send(method, path, timeout=timeout, body=body, params=params, data=data))
+
+    async def send(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> tuple[int, bytes]:
+        if data is None:
+            call = self._call(method, path, timeout, body, params, data)
+        else:  # In a thread: finding the size of a compressed file reads all of it.
+            call = await asyncio.to_thread(self._call, method, path, timeout, body, params, data)
+        while True:
+            res: httpx.Response | None = None
+            try:
+                async with self._client.stream(content=_async_content(call.content), **call.options) as res:
+                    answer = _Answer(timeout)
+                    async for part in res.aiter_bytes():
+                        answer.add(part)
+            except httpx.TransportError as err:
+                wait = call.after_failure(err, res)
+            else:
+                if res.is_success:
+                    return res.status_code, answer.whole()
+                wait = call.after_error(res, answer.whole())
+            await asyncio.sleep(wait)
+
+
+class _Call:
+    """One call: what to send, and whether to try again. Only reading is repeated after a failure. Another call may have worked,
+    and would then happen twice."""
+
+    def __init__(
+        self, method: str, url: str, headers: dict[str, str], timeout: float | None, body: dict[str, Any] | None, params: dict[str, str | None] | None, data: Data | None
+    ) -> None:
+        self.content: bytes | _File | None = None
+        if body is not None:
+            self.content = jsonlib.dumps({k: v for k, v in body.items() if v is not None}).encode()
+            headers["content-type"] = "application/json"
+        elif data is not None:
+            self.content = data.encode() if isinstance(data, str) else bytes(data) if isinstance(data, (bytes, bytearray)) else _File(data)
+            headers["content-type"] = "application/octet-stream"
+        size = self.content.size if isinstance(self.content, _File) else None if self.content is None else len(self.content)
+        if size is not None:
+            headers["content-length"] = str(size)
+        self.options: dict[str, Any] = {
+            "method": method,
+            "url": url,
+            "params": {k: v for k, v in (params or {}).items() if v is not None},
+            "headers": headers,
+            "follow_redirects": False,  # The key goes to our address only.
+            "timeout": httpx.Timeout(timeout or FILES, connect=30),
+        }
+        self._reads = method == "GET"
+        self._tries = 0
+
+    def after_failure(self, err: httpx.TransportError, res: httpx.Response | None) -> float:
+        """How many seconds to wait before the next try. Raises when there is none."""
+        self._tries += 1
+        if isinstance(err, (httpx.ReadTimeout, httpx.WriteTimeout)):
+            raise KookaBoxError("timeout", "KookaBox didn't answer in time.") from err
+        if self._reads and self._tries < TRIES:
+            return 0.5 * self._tries
+        if res is None:
+            raise KookaBoxError("connection_failed", "KookaBox couldn't be reached.") from err
+        raise KookaBoxError("connection_failed", "The connection to KookaBox was lost during the answer.", res.status_code) from err
+
+    def after_error(self, res: httpx.Response, answer: bytes) -> float:
+        """The same, for an answer that is an error."""
+        self._tries += 1
+        # After a 429 the call never ran, so any call may be repeated.
+        again = res.status_code == 429 or (self._reads and res.status_code in (502, 503))
+        wait = _seconds(res.headers.get("retry-after"), 0.5 * self._tries)
+        if not again or self._tries >= TRIES or wait > LONGEST_WAIT or (isinstance(self.content, _File) and self.content.size is None):
+            raise _error_of(res.status_code, answer)
+        return wait
 
 
 class _File:
@@ -111,7 +170,7 @@ class _File:
         if self.size is not None:
             self._file.seek(self._start)
         left = self.size
-        while part := self._file.read(65536 if left is None else min(65536, left)):
+        while part := self._file.read(PART if left is None else min(PART, left)):
             if left is not None:
                 left -= len(part)
             yield part
@@ -126,15 +185,46 @@ def _is_real(file: IO[bytes]) -> bool:
     return stat.S_ISREG(os.fstat(number).st_mode)
 
 
-def _read_all(res: httpx.Response, timeout: float | None) -> bytes:
+def _async_content(content: bytes | _File | None) -> bytes | AsyncIterator[bytes] | None:
+    return content if content is None or (isinstance(content, bytes) and len(content) <= PART) else _async_parts(content)
+
+
+async def _async_parts(content: bytes | _File) -> AsyncIterator[bytes]:
+    """In small parts, so that other tasks get their turn. A file is read in a thread, because a slow disk or a pipe can take long."""
+    if isinstance(content, _File):
+        parts = content.parts()
+        while part := await asyncio.to_thread(next, parts, b""):
+            yield part
+    else:
+        for start in range(0, len(content), PART):
+            yield content[start : start + PART]
+
+
+class _Answer:
     # httpx only limits the time between two pieces, and the answer to a long command sends a space now and then.
-    end = time.monotonic() + timeout if timeout else None
-    parts = []
-    for part in res.iter_bytes():
-        parts.append(part)
-        if end and time.monotonic() > end:
+    def __init__(self, timeout: float | None) -> None:
+        self._end = time.monotonic() + timeout if timeout else None
+        self._parts: list[bytes] = []
+
+    def add(self, part: bytes) -> None:
+        self._parts.append(part)
+        if self._end and time.monotonic() > self._end:
             raise httpx.ReadTimeout("The answer took too long.")
-    return b"".join(parts)
+
+    def whole(self) -> bytes:
+        return b"".join(self._parts)
+
+
+def _read_json(status: int, content: bytes) -> Any:
+    try:
+        answer = jsonlib.loads(content)
+    except ValueError as err:
+        raise KookaBoxError("connection_failed", "The answer from KookaBox couldn't be read.", status) from err
+    # The answer to a long command starts before the command is done, so a late error comes with status 200.
+    error = _error_in(answer, status)
+    if error:
+        raise error
+    return answer
 
 
 def _seconds(value: str | None, otherwise: float) -> float:

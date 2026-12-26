@@ -12,7 +12,7 @@ from typing import Any
 from fake import operations, schemas
 
 import kookabox
-from kookabox import KookaBox, _types
+from kookabox import _types
 from kookabox._box import Box
 from kookabox._client import Boxes
 
@@ -20,9 +20,9 @@ from kookabox._client import Boxes
 LEFT_OUT = "domains_"
 
 
-def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any) -> None:
+def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -> None:
     api = fake()
-    kooka = KookaBox("kb_live_test", base_url=api.url)
+    kooka = sdk.KookaBox("kb_live_test", base_url=api.url)
     box = kooka.boxes.create(
         name="a", metadata={"my_key": "b"}, image="base", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
         on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, secrets={"MY_KEY": "d"}, spend_limit=1,

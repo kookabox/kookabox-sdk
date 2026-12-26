@@ -59,6 +59,8 @@ class Answer:
     """Sends a space every so many seconds and never ends."""
     silent: bool = False
     """Never answers."""
+    together: threading.Barrier | None = None
+    """Answers once the other calls with the same barrier are here too."""
 
 
 @dataclass
@@ -113,6 +115,9 @@ class FakeApi:
                 api.seen.append(Seen(self.command, url.path, parse_qs(url.query), {k.lower(): v for k, v in self.headers.items()}, self.body()))
                 if api.answers:
                     a = api.answers.pop(0)
+                    if a.together:
+                        a.together.wait(5)
+                        return self.reply(a.status, a.body, a.headers)
                     if a.hang_up or a.silent:
                         if a.silent:
                             api.closing.wait(10)

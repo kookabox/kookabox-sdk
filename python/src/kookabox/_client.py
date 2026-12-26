@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from types import TracebackType
-from typing import List
+from typing import Any, List
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -11,6 +11,28 @@ from ._box import Box
 from ._errors import KookaBoxError
 from ._http import Http
 from ._types import Balance, Image, OnTimeout, PackagesToInstall, read
+
+
+def key_and_address(api_key: str | None, base_url: str | None) -> tuple[str, str]:
+    key = (api_key if api_key is not None else os.environ.get("KOOKABOX_API_KEY", "")).strip()
+    if not key:
+        raise KookaBoxError("invalid_options", "No API key. Set KOOKABOX_API_KEY, or pass api_key. Keys are made at https://app.kookabox.dev/keys.")
+    base = (base_url or os.environ.get("KOOKABOX_API_URL") or "https://api.kookabox.dev").rstrip("/")
+    try:
+        url = urlsplit(base)
+        scheme, host = url.scheme, url.hostname
+    except ValueError:
+        scheme, host = "", None
+    if not scheme or not host:
+        raise KookaBoxError("invalid_options", "base_url isn't a web address.")
+    if scheme != "https" and not (scheme == "http" and host in ("localhost", "127.0.0.1", "::1")):
+        raise KookaBoxError("invalid_options", "base_url must start with https://, so nobody can read your API key on the way.")
+    return key, base
+
+
+def create_body(*, cpu: float | None, memory_mb: int | None, disk_mb: int | None, **rest: Any) -> dict[str, Any]:
+    size = {k: v for k, v in {"cpu": cpu, "memory_mb": memory_mb, "disk_mb": disk_mb}.items() if v is not None}
+    return {**rest, "resources": size or None}
 
 
 class KookaBox:
@@ -22,20 +44,7 @@ class KookaBox:
     """
 
     def __init__(self, api_key: str | None = None, *, base_url: str | None = None, http_client: httpx.Client | None = None) -> None:
-        key = (api_key if api_key is not None else os.environ.get("KOOKABOX_API_KEY", "")).strip()
-        if not key:
-            raise KookaBoxError("invalid_options", "No API key. Set KOOKABOX_API_KEY, or pass api_key. Keys are made at https://app.kookabox.dev/keys.")
-        base = (base_url or os.environ.get("KOOKABOX_API_URL") or "https://api.kookabox.dev").rstrip("/")
-        try:
-            url = urlsplit(base)
-            scheme, host = url.scheme, url.hostname
-        except ValueError:
-            scheme, host = "", None
-        if not scheme or not host:
-            raise KookaBoxError("invalid_options", "base_url isn't a web address.")
-        if scheme != "https" and not (scheme == "http" and host in ("localhost", "127.0.0.1", "::1")):
-            raise KookaBoxError("invalid_options", "base_url must start with https://, so nobody can read your API key on the way.")
-        self._http = Http(key, base, http_client)
+        self._http = Http(*key_and_address(api_key, base_url), http_client)
         self.boxes = Boxes(self._http)
         self.images = Images(self._http)
 
@@ -90,21 +99,11 @@ class Boxes:
         secrets: environment variables for the programs in the box, such as API keys. We store them encrypted.
         spend_limit: the most this box may cost in its whole life, in Australian dollars.
         """
-        size = {k: v for k, v in {"cpu": cpu, "memory_mb": memory_mb, "disk_mb": disk_mb}.items() if v is not None}
-        body = {
-            "name": name,
-            "metadata": metadata,
-            "image": image,
-            "packages": packages,
-            "resources": size or None,
-            "timeout_seconds": timeout_seconds,
-            "on_timeout": on_timeout,
-            "sleep_after_seconds": sleep_after_seconds,
-            "start_command": start_command,
-            "wake_on_visit": wake_on_visit,
-            "secrets": secrets,
-            "spend_limit": spend_limit,
-        }
+        body = create_body(
+            name=name, metadata=metadata, image=image, packages=packages, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
+            on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit, secrets=secrets,
+            spend_limit=spend_limit,
+        )
         return Box(self._http, self._http.json("POST", "/v1/boxes", body=body, timeout=180))
 
     def get(self, id: str) -> Box:

@@ -1,0 +1,101 @@
+from __future__ import annotations
+
+from types import TracebackType
+from typing import List
+from urllib.parse import quote
+
+import httpx
+
+from ._async_box import AsyncBox
+from ._client import create_body, key_and_address
+from ._http import AsyncHttp
+from ._types import Balance, Image, OnTimeout, PackagesToInstall, read
+
+
+class AsyncKookaBox:
+    """The KookaBox API for async code: the same as `KookaBox`, with `await` before each call.
+
+    api_key: default: the environment variable `KOOKABOX_API_KEY`.
+    base_url: default: `KOOKABOX_API_URL`, or else `https://api.kookabox.dev`.
+    http_client: your own `httpx.AsyncClient`, for a proxy or for tests. You close it yourself.
+    """
+
+    def __init__(self, api_key: str | None = None, *, base_url: str | None = None, http_client: httpx.AsyncClient | None = None) -> None:
+        self._http = AsyncHttp(*key_and_address(api_key, base_url), http_client)
+        self.boxes = AsyncBoxes(self._http)
+        self.images = AsyncImages(self._http)
+
+    async def balance(self) -> Balance:
+        return read(Balance, await self._http.json("GET", "/v1/balance", timeout=60))
+
+    async def close(self) -> None:
+        """Closes the connections. `async with AsyncKookaBox() as kooka:` does it for you. Your boxes keep running."""
+        await self._http.close()
+
+    async def __aenter__(self) -> AsyncKookaBox:
+        return self
+
+    async def __aexit__(self, kind: type[BaseException] | None, error: BaseException | None, trace: TracebackType | None) -> None:
+        await self.close()
+
+
+class AsyncBoxes:
+    def __init__(self, http: AsyncHttp) -> None:
+        self._http = http
+
+    async def create(
+        self,
+        *,
+        name: str | None = None,
+        metadata: dict[str, str] | None = None,
+        image: str | None = None,
+        packages: PackagesToInstall | None = None,
+        cpu: float | None = None,
+        memory_mb: int | None = None,
+        disk_mb: int | None = None,
+        timeout_seconds: int | None = None,
+        on_timeout: OnTimeout | None = None,
+        sleep_after_seconds: int | None = None,
+        start_command: str | None = None,
+        wake_on_visit: bool | None = None,
+        secrets: dict[str, str] | None = None,
+        spend_limit: float | None = None,
+    ) -> AsyncBox:
+        """Makes a box and starts it. If this fails without an answer, list your boxes before you try again: the box may be there.
+
+        name: a name for you to recognise the box by.
+        metadata: your own labels.
+        image: what the box starts from, such as `browser`. Default: `base`.
+        packages: `{"npm": [...], "pip": [...]}`, installed in the background once the box runs: see `box.wait_for_packages()`.
+        cpu: vCPUs.
+        timeout_seconds: end the box after this long, whatever it is doing.
+        on_timeout: what happens then. `stop` keeps the files. Default: `stop`.
+        sleep_after_seconds: put the box to sleep after this long without use. Its files are kept, its programs end.
+        start_command: runs each time the box starts, such as `npm start`.
+        wake_on_visit: let visitors of a preview link wake the box with a Start button. Needs `sleep_after_seconds` and `start_command`.
+        secrets: environment variables for the programs in the box, such as API keys. We store them encrypted.
+        spend_limit: the most this box may cost in its whole life, in Australian dollars.
+        """
+        body = create_body(
+            name=name, metadata=metadata, image=image, packages=packages, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
+            on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit, secrets=secrets,
+            spend_limit=spend_limit,
+        )
+        return AsyncBox(self._http, await self._http.json("POST", "/v1/boxes", body=body, timeout=180))
+
+    async def get(self, id: str) -> AsyncBox:
+        return AsyncBox(self._http, await self._http.json("GET", "/v1/boxes/" + quote(id, safe=""), timeout=60))
+
+    async def list(self) -> List[AsyncBox]:
+        return [AsyncBox(self._http, box) for box in (await self._http.json("GET", "/v1/boxes", timeout=60))["data"]]
+
+
+class AsyncImages:
+    def __init__(self, http: AsyncHttp) -> None:
+        self._http = http
+
+    async def get(self, name: str) -> Image:
+        return read(Image, await self._http.json("GET", "/v1/images/" + quote(name, safe=""), timeout=60))
+
+    async def list(self) -> List[Image]:
+        return [read(Image, image) for image in (await self._http.json("GET", "/v1/images", timeout=60))["data"]]
