@@ -32,6 +32,8 @@ export interface BoxData {
   resources: { cpu: number; memoryMb: number; diskMb: number | null };
   image: string;
   imageVersion: string | null;
+  /** The snapshot it was made from. */
+  snapshotId: string | null;
   packages: { npm: string[]; pip: string[]; status: "installing" | "installed" | "failed"; error: string | null } | null;
   /** In Unix seconds, like every time here. */
   createdAt: number;
@@ -69,6 +71,11 @@ export interface CreateBoxOptions {
   metadata?: Record<string, string>;
   /** What the box starts from, such as `browser`. Default: `base`. */
   image?: string;
+  /**
+   * The id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections that were
+   * saved, unless you give others: `startCommand: ""` and `sleepAfterSeconds: 0` are for none. Secrets aren't in it: give them again.
+   */
+  snapshot?: string;
   /** Installed in the background once the box runs: see `box.waitForPackages()`. */
   packages?: { npm?: string[]; pip?: string[] };
   /** vCPUs. */
@@ -93,6 +100,30 @@ export interface CreateBoxOptions {
   secrets?: Record<string, string>;
   /** The most this box may cost in its whole life, in Australian dollars. */
   spendLimit?: number;
+}
+
+export interface SnapshotData {
+  id: string;
+  name: string | null;
+  /** A box can start from it once it is `ready`. */
+  status: "saving" | "ready" | "failed";
+  /** Why it failed. */
+  error: string | null;
+  /** Everything in it that isn't in our image. It counts towards your account's disk. */
+  sizeMb: number;
+  /** The box it was made from. That box may be gone by now. */
+  boxId: string;
+  image: string;
+  imageVersion: string | null;
+  startCommand: string | null;
+  sleepAfterSeconds: number | null;
+  wakeOnVisit: boolean;
+  network: BoxNetwork;
+  /** The packages from `create()` that are installed in it. */
+  packages: { npm: string[]; pip: string[] };
+  /** The secrets that the box had. Only their names: a new box needs the values again. */
+  secretNames: string[];
+  createdAt: number;
 }
 
 export interface RunOptions {

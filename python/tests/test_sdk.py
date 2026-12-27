@@ -198,6 +198,27 @@ def test_limits_which_websites_it_can_reach(fake: Any, client: Any) -> None:
     assert [json.loads(s.body) for s in api.seen] == [{"network": {"mode": "open"}}, {"mode": "list", "allow": ["a.com"]}, {"mode": "none"}]
 
 
+def test_saves_a_box_and_starts_another_from_it(fake: Any, client: Any) -> None:
+    def snapshot_with(**changes: Any) -> Answer:
+        return Answer(body=json.dumps({**sample(schemas["Snapshot"]), "id": "snap_1", **changes}))
+
+    api = fake(box_with(), snapshot_with(status="saving"), snapshot_with(status="ready", secret_names=["MY_KEY"]), box_with(snapshot_id="snap_1"))
+    kooka = client(api.url)
+    snapshot = kooka.boxes.get("text").save_snapshot()
+    assert snapshot.status == "saving"
+    assert snapshot.wait() is snapshot
+    assert (snapshot.status, snapshot.secret_names) == ("ready", ["MY_KEY"])
+    snapshot.wait()  # ready already: no call
+    assert kooka.boxes.create(snapshot=snapshot.id, start_command="", sleep_after_seconds=0).snapshot_id == "snap_1"
+    assert [(s.method, s.path) for s in api.seen] == [
+        ("GET", "/v1/boxes/text"), ("POST", "/v1/boxes/text/snapshots"), ("GET", "/v1/snapshots/snap_1"), ("POST", "/v1/boxes")]
+    assert json.loads(api.seen[3].body) == {"snapshot": "snap_1", "start_command": "", "sleep_after_seconds": 0}
+    with Fails("snapshot_failed"):
+        client(fake(snapshot_with(status="failed", error="The disk is full.")).url).snapshots.get("a").wait()
+    with Fails("timeout"):
+        client(fake(snapshot_with(status="saving")).url).snapshots.get("a").wait(timeout_seconds=0)
+
+
 def test_waits_for_packages(fake: Any, client: Any) -> None:
     def packages(status: str, error: str | None = None) -> Answer:
         return box_with(packages={"npm": [], "pip": ["x"], "status": status, "error": error})

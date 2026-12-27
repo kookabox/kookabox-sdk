@@ -9,6 +9,7 @@ from typing import Any, List, Literal
 from urllib.parse import quote
 
 from ._async_programs import AsyncBoxPrograms
+from ._async_snapshots import AsyncSnapshot
 from ._box import LIVE, BoxBase, command_body, command_timeout
 from ._http import AsyncHttp, Data
 from ._programs import LiveRun
@@ -142,6 +143,14 @@ class AsyncBox(BoxBase):
 
     async def remove_spend_limit(self) -> AsyncBox:
         return await self._update("DELETE", "/spend-limit")
+
+    async def save_snapshot(self, *, name: str | None = None) -> AsyncSnapshot:
+        """Saves the box's files, packages and settings, so that new boxes can start from them. It returns at once: `snapshot.wait()` until it is ready.
+
+        A running box stands still meanwhile, then goes on. Secrets aren't saved, but a key that you wrote into a file is.
+
+        name: a name for you to recognise the snapshot by."""
+        return AsyncSnapshot(self._http, await self._http.json("POST", self._path + "/snapshots", body={"name": name}, timeout=120))
 
     async def delete(self) -> None:
         """Deletes the box and every file in it, for good."""

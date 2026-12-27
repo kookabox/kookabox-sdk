@@ -138,6 +138,24 @@ describe("the real API", () => {
     assert.equal((await (await box.programs.start("sleep 1000", { timeoutSeconds: 1 })).wait()).endedBy, "time_limit");
   });
 
+  it("saves a snapshot, and starts a box from it", async () => {
+    const snapshot = await box.saveSnapshot({ name: "sdk-test" });
+    let copy: Box | undefined;
+    try {
+      await snapshot.wait();
+      assert.deepEqual([snapshot.name, snapshot.boxId, snapshot.sleepAfterSeconds, snapshot.secretNames], ["sdk-test", box.id, 600, ["SDK_TEST"]]);
+      assert.ok((await kooka.snapshots.list()).some((s) => s.id === snapshot.id));
+      copy = await kooka.boxes.create({ name: "sdk-test-copy", snapshot: snapshot.id, cpu: 0.25, memoryMb: 256, sleepAfterSeconds: 0 });
+      assert.deepEqual([copy.snapshotId, copy.sleepAfterSeconds], [snapshot.id, null]);
+      assert.equal((await copy.run("cat h.txt; echo $SDK_TEST")).stdout, "h\u00e9llo\n\n");
+      await assert.rejects(snapshot.delete(), (e: KookaBoxError) => e.code === "snapshot_conflict");
+    } finally {
+      await copy?.delete();
+      await snapshot.delete();
+    }
+    await assert.rejects(kooka.snapshots.get(snapshot.id), (e: KookaBoxError) => e.code === "not_found");
+  });
+
   it("lists, pauses, stops and starts", async () => {
     assert.ok((await kooka.boxes.list()).some((b) => b.id === box.id));
     assert.equal((await kooka.boxes.get(box.id)).name, "sdk-test");

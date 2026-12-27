@@ -9,6 +9,7 @@ from urllib.parse import quote
 from ._errors import KookaBoxError
 from ._http import Data, Http
 from ._programs import BoxPrograms, LiveRun
+from ._snapshots import Snapshot
 from ._types import BoxData, CommandResult, NetworkDetails, NetworkMode, OnTimeout, SecretInfo, UploadedFile, fill, read
 
 
@@ -179,6 +180,14 @@ class Box(BoxBase):
 
     def remove_spend_limit(self) -> Box:
         return self._update("DELETE", "/spend-limit")
+
+    def save_snapshot(self, *, name: str | None = None) -> Snapshot:
+        """Saves the box's files, packages and settings, so that new boxes can start from them. It returns at once: `snapshot.wait()` until it is ready.
+
+        A running box stands still meanwhile, then goes on. Secrets aren't saved, but a key that you wrote into a file is.
+
+        name: a name for you to recognise the snapshot by."""
+        return Snapshot(self._http, self._http.json("POST", self._path + "/snapshots", body={"name": name}, timeout=120))
 
     def delete(self) -> None:
         """Deletes the box and every file in it, for good."""

@@ -115,6 +115,18 @@ box = kooka.boxes.create(
 box.wait_for_packages()
 ```
 
+## Save a box and start new ones from it
+
+Set a box up once, save it, and start as many as you like:
+
+```python
+snapshot = box.save_snapshot(name="tools installed")
+snapshot.wait()  # a few seconds, or longer with many gigabytes
+another = kooka.boxes.create(snapshot=snapshot.id)
+```
+
+A box from a snapshot also gets its start command, sleep setting and limit on connections, unless you give others. Secrets aren't saved: give them again. But a key that you wrote into a file is saved with the file. What else to know: [the guide](https://docs.kookabox.dev/guides/snapshots).
+
 ## Async
 
 `AsyncKookaBox` has the same methods and options, with `await` before each call. Only `preview_url()` needs no `await`, and a program's

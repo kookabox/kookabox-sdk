@@ -182,6 +182,28 @@ def test_runs_programs_in_the_background(box: Any) -> None:
     assert box.programs.start("sleep 1000", timeout_seconds=1).wait().ended_by == "time_limit"
 
 
+def test_saves_a_snapshot_and_starts_a_box_from_it(kooka: Any, box: Any) -> None:
+    snapshot = box.save_snapshot(name="sdk-test")
+    copy = None
+    try:
+        snapshot.wait()
+        assert (snapshot.name, snapshot.box_id, snapshot.sleep_after_seconds, snapshot.secret_names) == ("sdk-test", box.id, 600, ["SDK_TEST"])
+        assert snapshot.id in [s.id for s in kooka.snapshots.list()]
+        copy = kooka.boxes.create(name="sdk-test-copy", snapshot=snapshot.id, cpu=0.25, memory_mb=256, sleep_after_seconds=0)
+        assert (copy.snapshot_id, copy.sleep_after_seconds) == (snapshot.id, None)
+        assert copy.run("cat h.txt; echo $SDK_TEST").stdout == "h\u00e9llo\n\n"
+        with pytest.raises(KookaBoxError) as err:
+            snapshot.delete()
+        assert err.value.code == "snapshot_conflict"
+    finally:
+        if copy:
+            copy.delete()
+        snapshot.delete()
+    with pytest.raises(KookaBoxError) as err:
+        kooka.snapshots.get(snapshot.id)
+    assert err.value.code == "not_found"
+
+
 def test_lists_pauses_stops_and_starts(kooka: Any, box: Any) -> None:
     assert box.id in [b.id for b in kooka.boxes.list()]
     assert kooka.boxes.get(box.id).name == "sdk-test"

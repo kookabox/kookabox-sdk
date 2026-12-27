@@ -17,6 +17,7 @@ const fails = (code: string, status?: number) => (err: unknown) => {
 };
 const problem = (status: number, code: string, headers = {}) => ({ status, headers, body: JSON.stringify({ error: { code, message: "Why." } }) });
 const boxWith = (changes: object) => ({ body: JSON.stringify({ ...sample(api.components.schemas.Box), ...changes }) });
+const snapshotWith = (changes: object) => ({ body: JSON.stringify({ ...sample(api.components.schemas.Snapshot), ...changes }) });
 
 describe("the client", () => {
   it("sends the key, and never shows it", async () => {
@@ -155,6 +156,27 @@ describe("a box", () => {
     assert.deepEqual(box.network, { mode: "list", allow: ["a.com"] });
     await box.setNetwork({ mode: "none" });
     assert.deepEqual(fake.seen.map((s) => JSON.parse(s.body)), [{ network: { mode: "open" } }, { mode: "list", allow: ["a.com"] }, { mode: "none" }]);
+  });
+
+  it("saves a box, waits, and starts another from it", async () => {
+    const fake = await fakeApi(boxWith({}), snapshotWith({ id: "snap_1", status: "saving" }), snapshotWith({ id: "snap_1", status: "ready", secret_names: ["MY_KEY"] }), boxWith({ snapshot_id: "snap_1" }));
+    const kooka = open(fake.url);
+    const snapshot = await (await kooka.boxes.get("text")).saveSnapshot();
+    assert.equal(snapshot.status, "saving");
+    assert.equal(await snapshot.wait(), snapshot);
+    assert.deepEqual([snapshot.status, snapshot.secretNames], ["ready", ["MY_KEY"]]);
+    await snapshot.wait(); // ready already: no call
+    const box = await kooka.boxes.create({ snapshot: snapshot.id, startCommand: "", sleepAfterSeconds: 0 });
+    assert.equal(box.snapshotId, "snap_1");
+    assert.deepEqual(fake.seen.map((s) => [s.method, s.path]), [["GET", "/v1/boxes/text"], ["POST", "/v1/boxes/text/snapshots"], ["GET", "/v1/snapshots/snap_1"], ["POST", "/v1/boxes"]]);
+    assert.deepEqual(JSON.parse(fake.seen[3]!.body), { snapshot: "snap_1", start_command: "", sleep_after_seconds: 0 });
+  });
+
+  it("says when a snapshot fails or takes too long", async () => {
+    const fake = await fakeApi(snapshotWith({ status: "failed", error: "The disk is full." }), snapshotWith({ status: "saving" }));
+    const kooka = open(fake.url);
+    await assert.rejects((await kooka.snapshots.get("a")).wait(), (e: KookaBoxError) => e.code === "snapshot_failed" && e.message === "The disk is full.");
+    await assert.rejects((await kooka.snapshots.get("a")).wait({ timeoutSeconds: 0 }), fails("timeout"));
   });
 
   it("makes preview links", async () => {
