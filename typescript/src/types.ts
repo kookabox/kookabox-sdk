@@ -49,6 +49,11 @@ export interface BoxData {
     exitCode: number | null;
     error: string | null;
   } | null;
+  /**
+   * Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part.
+   * `balance`: your balance is used up. `spend_limit`: the box has cost as much as it may. `null` otherwise.
+   */
+  stoppedFor: "memory" | "balance" | "spend_limit" | null;
   /** In Australian dollars, like every amount here. `null` while boxes are free. */
   pricePerHour: number | null;
   costSoFar: number | null;
@@ -223,8 +228,10 @@ export interface Image {
 
 export interface Balance {
   currency: "aud";
-  /** All `null` while boxes are free. */
+  /** `trial`, `plan` and `paid` together, used in that order. All `null` while boxes are free. */
   total: number | null;
   trial: number | null;
+  /** What is left of this month's credit from a monthly plan. */
+  plan: number | null;
   paid: number | null;
 }

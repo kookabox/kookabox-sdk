@@ -49,13 +49,18 @@
     "/v1/boxes": {
       "post": {
         "operationId": "boxes_create",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "create",
         "tags": [
           "Boxes"
         ],
         "summary": "Create a box",
         "description": "Creates a box and starts it. Every field is optional.",
+        "x-mint": {
+          "href": "/api-reference/boxes/create",
+          "metadata": {
+            "sidebarTitle": "Create a box",
+            "description": "Creates a box and starts it. Every field is optional."
+          }
+        },
         "requestBody": {
           "required": false,
           "content": {
@@ -234,7 +239,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -297,13 +302,18 @@
       },
       "get": {
         "operationId": "boxes_list",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "list",
         "tags": [
           "Boxes"
         ],
         "summary": "List boxes",
         "description": "Returns every box in your account, including stopped ones.",
+        "x-mint": {
+          "href": "/api-reference/boxes/list",
+          "metadata": {
+            "sidebarTitle": "List boxes",
+            "description": "Returns every box in your account, including stopped ones."
+          }
+        },
         "responses": {
           "200": {
             "description": "Your boxes.",
@@ -369,7 +379,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -434,13 +444,18 @@
     "/v1/boxes/{id}": {
       "get": {
         "operationId": "boxes_get",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "get",
         "tags": [
           "Boxes"
         ],
         "summary": "Get a box",
         "description": "Returns one box with its status, size and cost.",
+        "x-mint": {
+          "href": "/api-reference/boxes/get",
+          "metadata": {
+            "sidebarTitle": "Get a box",
+            "description": "Returns one box with its status, size and cost."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -534,7 +549,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -597,13 +612,18 @@
       },
       "delete": {
         "operationId": "boxes_delete",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "delete",
         "tags": [
           "Boxes"
         ],
         "summary": "Delete a box",
         "description": "Deletes the box and every file in it. This can't be undone.",
+        "x-mint": {
+          "href": "/api-reference/boxes/delete",
+          "metadata": {
+            "sidebarTitle": "Delete a box",
+            "description": "Deletes the box and every file in it. This can't be undone."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -678,7 +698,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -743,13 +763,18 @@
     "/v1/boxes/{id}/start": {
       "post": {
         "operationId": "boxes_start",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "start",
         "tags": [
           "Boxes"
         ],
         "summary": "Start a box",
         "description": "Starts a stopped box. Its files are still there; programs that were running are not. A paused box is resumed.",
+        "x-mint": {
+          "href": "/api-reference/boxes/start",
+          "metadata": {
+            "sidebarTitle": "Start a box",
+            "description": "Starts a stopped box. Its files are still there; programs that were running are not. A paused box is resumed."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -903,7 +928,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -968,13 +993,18 @@
     "/v1/boxes/{id}/stop": {
       "post": {
         "operationId": "boxes_stop",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "stop",
         "tags": [
           "Boxes"
         ],
         "summary": "Stop a box",
         "description": "Ends the box's programs and frees its memory. Files are kept.",
+        "x-mint": {
+          "href": "/api-reference/boxes/stop",
+          "metadata": {
+            "sidebarTitle": "Stop a box",
+            "description": "Ends the box's programs and frees its memory. Files are kept."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -1088,7 +1118,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1153,13 +1183,18 @@
     "/v1/boxes/{id}/pause": {
       "post": {
         "operationId": "boxes_pause",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "pause",
         "tags": [
           "Boxes"
         ],
         "summary": "Pause a box",
         "description": "Freezes a running box with its programs in memory. A paused box still counts towards your limits.",
+        "x-mint": {
+          "href": "/api-reference/boxes/pause",
+          "metadata": {
+            "sidebarTitle": "Pause a box",
+            "description": "Freezes a running box with its programs in memory. A paused box still counts towards your limits."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -1273,7 +1308,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1338,13 +1373,18 @@
     "/v1/boxes/{id}/resume": {
       "post": {
         "operationId": "boxes_resume",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "resume",
         "tags": [
           "Boxes"
         ],
         "summary": "Resume a box",
         "description": "Continues a paused box where it left off.",
+        "x-mint": {
+          "href": "/api-reference/boxes/resume",
+          "metadata": {
+            "sidebarTitle": "Resume a box",
+            "description": "Continues a paused box where it left off."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -1478,7 +1518,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1543,13 +1583,18 @@
     "/v1/boxes/{id}/timeout": {
       "post": {
         "operationId": "boxes_setTimeout",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setTimeout",
         "tags": [
           "Boxes"
         ],
         "summary": "Set a time limit",
         "description": "Ends the box after `timeout_seconds`, counted from now. Call it again to give the box more time.",
+        "x-mint": {
+          "href": "/api-reference/boxes/set-timeout",
+          "metadata": {
+            "sidebarTitle": "Set a time limit",
+            "description": "Ends the box after `timeout_seconds`, counted from now. Call it again to give the box more time."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -1720,7 +1765,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1783,13 +1828,18 @@
       },
       "delete": {
         "operationId": "boxes_removeTimeout",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "removeTimeout",
         "tags": [
           "Boxes"
         ],
         "summary": "Remove the time limit",
         "description": "The box then runs until you stop it.",
+        "x-mint": {
+          "href": "/api-reference/boxes/remove-timeout",
+          "metadata": {
+            "sidebarTitle": "Remove the time limit",
+            "description": "The box then runs until you stop it."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -1903,7 +1953,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1968,13 +2018,18 @@
     "/v1/boxes/{id}/spend-limit": {
       "post": {
         "operationId": "boxes_setSpendLimit",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setSpendLimit",
         "tags": [
           "Boxes"
         ],
         "summary": "Set a spend limit",
         "description": "Stops the box when it has cost this much in its whole life. Its files are kept. To start it again, raise or remove the limit.",
+        "x-mint": {
+          "href": "/api-reference/boxes/set-spend-limit",
+          "metadata": {
+            "sidebarTitle": "Set a spend limit",
+            "description": "Stops the box when it has cost this much in its whole life. Its files are kept. To start it again, raise or remove the limit."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -2125,7 +2180,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2188,13 +2243,18 @@
       },
       "delete": {
         "operationId": "boxes_removeSpendLimit",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "removeSpendLimit",
         "tags": [
           "Boxes"
         ],
         "summary": "Remove the spend limit",
         "description": "The box can then cost any amount, as long as there is money left.",
+        "x-mint": {
+          "href": "/api-reference/boxes/remove-spend-limit",
+          "metadata": {
+            "sidebarTitle": "Remove the spend limit",
+            "description": "The box can then cost any amount, as long as there is money left."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -2288,7 +2348,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2353,13 +2413,19 @@
     "/v1/boxes/{id}/start-command": {
       "post": {
         "operationId": "boxes_setStartCommand",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setStartCommand",
         "tags": [
           "Boxes"
         ],
         "summary": "Set a start command",
         "description": "Sets the command the box runs each time it starts, such as `npm start`, in `/workspace`. If the box is running, the command runs right away, and the program of the old command ends first.\n\nAfter a crash it runs again. After 5 crashes in 10 minutes it stays off, with the status `failed`. A command that ends without an error is `finished` and isn't run again until the box starts or you restart the command.\n\nAnyone who can see the box can read the command, so don't put keys in it.",
+        "x-mint": {
+          "href": "/api-reference/auto-start/set-start-command",
+          "metadata": {
+            "sidebarTitle": "Set a start command",
+            "description": "Sets the command the box runs each time it starts, such as `npm start`, in `/workspace`. If the box is running, the command runs right away, and the program of the old command ends first."
+          },
+          "content": "After a crash it runs again. After 5 crashes in 10 minutes it stays off, with the status `failed`. A command that ends without an error is `finished` and isn't run again until the box starts or you restart the command.\n\nAnyone who can see the box can read the command, so don't put keys in it."
+        },
         "parameters": [
           {
             "name": "id",
@@ -2536,7 +2602,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2599,13 +2665,18 @@
       },
       "delete": {
         "operationId": "boxes_removeStartCommand",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "removeStartCommand",
         "tags": [
           "Boxes"
         ],
         "summary": "Remove the start command",
         "description": "Ends the command's program and forgets the command. The box keeps running. Visitors can no longer wake it.",
+        "x-mint": {
+          "href": "/api-reference/auto-start/remove-start-command",
+          "metadata": {
+            "sidebarTitle": "Remove the start command",
+            "description": "Ends the command's program and forgets the command. The box keeps running. Visitors can no longer wake it."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -2720,7 +2791,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2785,13 +2856,18 @@
     "/v1/boxes/{id}/start-command/restart": {
       "post": {
         "operationId": "boxes_restartStartCommand",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "restartStartCommand",
         "tags": [
           "Boxes"
         ],
         "summary": "Restart the start command",
         "description": "Ends the command's program and runs the command again, for example after you changed your code, or when its status is `failed`. A sleeping box wakes up.",
+        "x-mint": {
+          "href": "/api-reference/auto-start/restart-start-command",
+          "metadata": {
+            "sidebarTitle": "Restart the start command",
+            "description": "Ends the command's program and runs the command again, for example after you changed your code, or when its status is `failed`. A sleeping box wakes up."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -2951,7 +3027,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3016,13 +3092,18 @@
     "/v1/boxes/{id}/start-command/output": {
       "get": {
         "operationId": "boxes_getStartOutput",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "getStartOutput",
         "tags": [
           "Boxes"
         ],
         "summary": "Read the start command's output",
         "description": "Returns the last of what the command wrote, about 1 MB at most. The box must be running: this doesn't wake a sleeping one.",
+        "x-mint": {
+          "href": "/api-reference/auto-start/get-start-output",
+          "metadata": {
+            "sidebarTitle": "Read the start command's output",
+            "description": "Returns the last of what the command wrote, about 1 MB at most. The box must be running: this doesn't wake a sleeping one."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -3116,7 +3197,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3181,13 +3262,18 @@
     "/v1/boxes/{id}/secrets": {
       "get": {
         "operationId": "boxes_listSecrets",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "listSecrets",
         "tags": [
           "Boxes"
         ],
         "summary": "List the secrets",
         "description": "Returns the names of the box's secrets, and when each was last set. Never the values: if you lost one, set it again.",
+        "x-mint": {
+          "href": "/api-reference/secrets/list-secrets",
+          "metadata": {
+            "sidebarTitle": "List the secrets",
+            "description": "Returns the names of the box's secrets, and when each was last set. Never the values: if you lost one, set it again."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -3267,7 +3353,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3330,13 +3416,19 @@
       },
       "post": {
         "operationId": "boxes_setSecrets",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setSecrets",
         "tags": [
           "Boxes"
         ],
         "summary": "Set secrets",
         "description": "Adds keys and passwords for the programs in the box, or replaces them. The start command, your commands and new terminals get them as environment variables. In a running box, the start command restarts once to get them. A sleeping box isn't woken.\n\nWe store them encrypted. Every program in the box can read them, and so can anyone who can run commands there. Installing `packages` doesn't get them.",
+        "x-mint": {
+          "href": "/api-reference/secrets/set-secrets",
+          "metadata": {
+            "sidebarTitle": "Set secrets",
+            "description": "Adds keys and passwords for the programs in the box, or replaces them. The start command, your commands and new terminals get them as environment variables. In a running box, the start command restarts once to get them. A sleeping box isn't woken."
+          },
+          "content": "We store them encrypted. Every program in the box can read them, and so can anyone who can run commands there. Installing `packages` doesn't get them."
+        },
         "parameters": [
           {
             "name": "id",
@@ -3495,7 +3587,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3560,13 +3652,18 @@
     "/v1/boxes/{id}/secrets/{name}": {
       "delete": {
         "operationId": "boxes_deleteSecret",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "deleteSecret",
         "tags": [
           "Boxes"
         ],
         "summary": "Delete a secret",
         "description": "Deletes the secret. In a running box, the start command restarts once without it.",
+        "x-mint": {
+          "href": "/api-reference/secrets/delete-secret",
+          "metadata": {
+            "sidebarTitle": "Delete a secret",
+            "description": "Deletes the secret. In a running box, the start command restarts once without it."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -3671,7 +3768,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3736,13 +3833,19 @@
     "/v1/boxes/{id}/sleep": {
       "post": {
         "operationId": "boxes_setSleep",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setSleep",
         "tags": [
           "Boxes"
         ],
         "summary": "Set auto sleep",
         "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its start command then runs again.\n\nWith `wake_on_visit`, a visitor of the sleeping box sees a page with a Start button. Opening the page alone doesn't wake the box. A webhook can't press a button, so a box that receives them shouldn't sleep.",
+        "x-mint": {
+          "href": "/api-reference/auto-start/set-sleep",
+          "metadata": {
+            "sidebarTitle": "Set auto sleep",
+            "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its start command then runs again."
+          },
+          "content": "With `wake_on_visit`, a visitor of the sleeping box sees a page with a Start button. Opening the page alone doesn't wake the box. A webhook can't press a button, so a box that receives them shouldn't sleep."
+        },
         "parameters": [
           {
             "name": "id",
@@ -3923,7 +4026,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3986,13 +4089,18 @@
       },
       "delete": {
         "operationId": "boxes_removeSleep",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "removeSleep",
         "tags": [
           "Boxes"
         ],
         "summary": "Turn auto sleep off",
         "description": "The box then stays on until you stop it, and visitors no longer need to wake it.",
+        "x-mint": {
+          "href": "/api-reference/auto-start/remove-sleep",
+          "metadata": {
+            "sidebarTitle": "Turn auto sleep off",
+            "description": "The box then stays on until you stop it, and visitors no longer need to wake it."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -4109,7 +4217,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4174,13 +4282,19 @@
     "/v1/boxes/{id}/preview-access": {
       "post": {
         "operationId": "boxes_setPreviewAccess",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setPreviewAccess",
         "tags": [
           "Boxes"
         ],
         "summary": "Make preview links private",
         "description": "With `private`, only visitors with the box's `preview_key` can open its preview links, on every port. Add the key to a link once, as `?kookabox_key=...`: the browser then remembers it for 7 days. Programs send it in the header `X-Kookabox-Key`.\n\nWith `new_key`, every link from before stops working. A connection that is already open, such as a WebSocket, stays until it closes. Names under your own domain stay open to everyone.",
+        "x-mint": {
+          "href": "/api-reference/boxes/set-preview-access",
+          "metadata": {
+            "sidebarTitle": "Make preview links private",
+            "description": "With `private`, only visitors with the box's `preview_key` can open its preview links, on every port. Add the key to a link once, as `?kookabox_key=...`: the browser then remembers it for 7 days. Programs send it in the header `X-Kookabox-Key`."
+          },
+          "content": "With `new_key`, every link from before stops working. A connection that is already open, such as a WebSocket, stays until it closes. Names under your own domain stay open to everyone."
+        },
         "parameters": [
           {
             "name": "id",
@@ -4333,7 +4447,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4398,13 +4512,18 @@
     "/v1/boxes/{id}/network": {
       "get": {
         "operationId": "boxes_getNetwork",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "getNetwork",
         "tags": [
           "Boxes"
         ],
         "summary": "See where a box can connect",
         "description": "Which sites the box can connect to, and the last 20 it asked for and couldn't reach. Use those to see what is missing from your list.",
+        "x-mint": {
+          "href": "/api-reference/boxes/get-network",
+          "metadata": {
+            "sidebarTitle": "See where a box can connect",
+            "description": "Which sites the box can connect to, and the last 20 it asked for and couldn't reach. Use those to see what is missing from your list."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -4508,7 +4627,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4571,13 +4690,19 @@
       },
       "post": {
         "operationId": "boxes_setNetwork",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "setNetwork",
         "tags": [
           "Boxes"
         ],
         "summary": "Limit where a box can connect",
         "description": "With `list`, the box reaches only the websites you name, over HTTP and HTTPS on ports 80 and 443. With `none`, it reaches nothing. Code in the box can't change this, not even as `root`.\n\nIt works at once, without a restart, and ends connections that aren't allowed any more. Each call replaces the whole list. Preview links, the terminal, commands and files keep working.\n\nDatabases, SSH and other connections that aren't websites don't work with a limit.",
+        "x-mint": {
+          "href": "/api-reference/boxes/set-network",
+          "metadata": {
+            "sidebarTitle": "Limit where a box can connect",
+            "description": "With `list`, the box reaches only the websites you name, over HTTP and HTTPS on ports 80 and 443. With `none`, it reaches nothing. Code in the box can't change this, not even as `root`."
+          },
+          "content": "It works at once, without a restart, and ends connections that aren't allowed any more. Each call replaces the whole list. Preview links, the terminal, commands and files keep working.\n\nDatabases, SSH and other connections that aren't websites don't work with a limit."
+        },
         "parameters": [
           {
             "name": "id",
@@ -4761,7 +4886,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4826,13 +4951,19 @@
     "/v1/boxes/{id}/snapshots": {
       "post": {
         "operationId": "snapshots_save",
-        "x-fern-sdk-group-name": "snapshots",
-        "x-fern-sdk-method-name": "save",
         "tags": [
           "Snapshots"
         ],
         "summary": "Save a snapshot",
         "description": "Saves the box as it is now, so new boxes can start from it. A running box stands still while it is saved, for a few seconds or longer with many files, and then goes on.\n\nThe answer comes before it is done: ask for the snapshot until its `status` is `ready` or `failed`.\n\nAll files are saved, with installed packages, the start command, the sleep setting and the limit on connections. Running programs and secrets aren't. **A key that someone wrote into a file is saved with it.** A snapshot isn't a backup: it is on the same server as the box.",
+        "x-mint": {
+          "href": "/api-reference/snapshots/save",
+          "metadata": {
+            "sidebarTitle": "Save a snapshot",
+            "description": "Saves the box as it is now, so new boxes can start from it. A running box stands still while it is saved, for a few seconds or longer with many files, and then goes on."
+          },
+          "content": "The answer comes before it is done: ask for the snapshot until its `status` is `ready` or `failed`.\n\nAll files are saved, with installed packages, the start command, the sleep setting and the limit on connections. Running programs and secrets aren't. **A key that someone wrote into a file is saved with it.** A snapshot isn't a backup: it is on the same server as the box."
+        },
         "parameters": [
           {
             "name": "id",
@@ -5047,7 +5178,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5112,13 +5243,18 @@
     "/v1/snapshots": {
       "get": {
         "operationId": "snapshots_list",
-        "x-fern-sdk-group-name": "snapshots",
-        "x-fern-sdk-method-name": "list",
         "tags": [
           "Snapshots"
         ],
         "summary": "List snapshots",
         "description": "Returns every snapshot in your account, newest first.",
+        "x-mint": {
+          "href": "/api-reference/snapshots/list",
+          "metadata": {
+            "sidebarTitle": "List snapshots",
+            "description": "Returns every snapshot in your account, newest first."
+          }
+        },
         "responses": {
           "200": {
             "description": "Your snapshots.",
@@ -5188,7 +5324,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5253,13 +5389,18 @@
     "/v1/snapshots/{id}": {
       "get": {
         "operationId": "snapshots_get",
-        "x-fern-sdk-group-name": "snapshots",
-        "x-fern-sdk-method-name": "get",
         "tags": [
           "Snapshots"
         ],
         "summary": "Get a snapshot",
         "description": "Returns one snapshot. Create a box with its id as `snapshot` to start from it.",
+        "x-mint": {
+          "href": "/api-reference/snapshots/get",
+          "metadata": {
+            "sidebarTitle": "Get a snapshot",
+            "description": "Returns one snapshot. Create a box with its id as `snapshot` to start from it."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -5357,7 +5498,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5420,13 +5561,18 @@
       },
       "delete": {
         "operationId": "snapshots_delete",
-        "x-fern-sdk-group-name": "snapshots",
-        "x-fern-sdk-method-name": "delete",
         "tags": [
           "Snapshots"
         ],
         "summary": "Delete a snapshot",
         "description": "Deletes the snapshot for good. Boxes made from it need its files, so delete those first. The box it was made from isn't touched.",
+        "x-mint": {
+          "href": "/api-reference/snapshots/delete",
+          "metadata": {
+            "sidebarTitle": "Delete a snapshot",
+            "description": "Deletes the snapshot for good. Boxes made from it need its files, so delete those first. The box it was made from isn't touched."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -5541,7 +5687,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5606,13 +5752,19 @@
     "/v1/boxes/{id}/exec": {
       "post": {
         "operationId": "boxes_exec",
-        "x-fern-sdk-group-name": "boxes",
-        "x-fern-sdk-method-name": "exec",
         "tags": [
           "Boxes"
         ],
         "summary": "Run a command",
         "description": "Runs a shell command in a running box, waits for it to finish and returns its output. A failed command still returns `200`: check `exit_code`.\n\nTo leave something running, such as a web server, start it in the background: `nohup <command> > /tmp/app.log 2>&1 &`\n\nWith `stream: true` you get the output while the command runs, as one JSON object per line:\n\n| `type` | Meaning |\n|---|---|\n| `stdout`, `stderr` | `data` is the output |\n| `ping` | Nothing new. The first line, and one every 20 quiet seconds to keep the connection open |\n| `end` | The last line, with `exit_code`. `ended_by` is `itself` or `time_limit` |\n\nAn answer without an `end` line broke off, and the command was stopped. Ignore a `type` you don't know.",
+        "x-mint": {
+          "href": "/api-reference/boxes/exec",
+          "metadata": {
+            "sidebarTitle": "Run a command",
+            "description": "Runs a shell command in a running box, waits for it to finish and returns its output. A failed command still returns `200`: check `exit_code`."
+          },
+          "content": "To leave something running, such as a web server, start it in the background: `nohup <command> > /tmp/app.log 2>&1 &`\n\nWith `stream: true` you get the output while the command runs, as one JSON object per line:\n\n| `type` | Meaning |\n|---|---|\n| `stdout`, `stderr` | `data` is the output |\n| `ping` | Nothing new. The first line, and one every 20 quiet seconds to keep the connection open |\n| `end` | The last line, with `exit_code`. `ended_by` is `itself` or `time_limit` |\n\nAn answer without an `end` line broke off, and the command was stopped. Ignore a `type` you don't know."
+        },
         "parameters": [
           {
             "name": "id",
@@ -5775,7 +5927,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5840,13 +5992,19 @@
     "/v1/boxes/{id}/programs": {
       "post": {
         "operationId": "programs_start",
-        "x-fern-sdk-group-name": "programs",
-        "x-fern-sdk-method-name": "start",
         "tags": [
           "Programs"
         ],
         "summary": "Start a program",
         "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops or falls asleep. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running).\n\nA box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake.",
+        "x-mint": {
+          "href": "/api-reference/programs/start",
+          "metadata": {
+            "sidebarTitle": "Start a program",
+            "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops or falls asleep. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running)."
+          },
+          "content": "A box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake."
+        },
         "parameters": [
           {
             "name": "id",
@@ -6091,13 +6249,18 @@
       },
       "get": {
         "operationId": "programs_list",
-        "x-fern-sdk-group-name": "programs",
-        "x-fern-sdk-method-name": "list",
         "tags": [
           "Programs"
         ],
         "summary": "List programs",
         "description": "Returns the programs you started in the background, and at least the last 8 that ended. It works while the box is off, and doesn't wake it.",
+        "x-mint": {
+          "href": "/api-reference/programs/list",
+          "metadata": {
+            "sidebarTitle": "List programs",
+            "description": "Returns the programs you started in the background, and at least the last 8 that ended. It works while the box is off, and doesn't wake it."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -6252,13 +6415,18 @@
     "/v1/boxes/{id}/programs/{program}": {
       "get": {
         "operationId": "programs_get",
-        "x-fern-sdk-group-name": "programs",
-        "x-fern-sdk-method-name": "get",
         "tags": [
           "Programs"
         ],
         "summary": "Get a program",
         "description": "Returns one program: whether it still runs, and how it ended.",
+        "x-mint": {
+          "href": "/api-reference/programs/get",
+          "metadata": {
+            "sidebarTitle": "Get a program",
+            "description": "Returns one program: whether it still runs, and how it ended."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -6419,13 +6587,19 @@
     "/v1/boxes/{id}/programs/{program}/output": {
       "get": {
         "operationId": "programs_output",
-        "x-fern-sdk-group-name": "programs",
-        "x-fern-sdk-method-name": "output",
         "tags": [
           "Programs"
         ],
         "summary": "Read a program's output",
         "description": "Returns the output, as one JSON object per line. Up to 2 MB is kept for each program; older output is dropped. The box must be running, and reading doesn't keep it awake.\n\n| `type` | Meaning |\n|---|---|\n| `stdout`, `stderr` | `data` is the output. `cursor` is where the next part begins |\n| `skipped` | `bytes` of the output are gone, because the program wrote faster than you read, or long ago |\n| `ping` | Nothing new. The first line, and one every 20 quiet seconds to keep the connection open |\n| `more` | The last line: that is all for now. Ask again with this `cursor` |\n| `end` | The last line: the program has ended and you have everything. With `exit_code` and `ended_by` |\n\nAn answer that ends with neither `more` nor `end` broke off. Ask again with the last `cursor` you got. Ignore a `type` you don't know.",
+        "x-mint": {
+          "href": "/api-reference/programs/output",
+          "metadata": {
+            "sidebarTitle": "Read a program's output",
+            "description": "Returns the output, as one JSON object per line. Up to 2 MB is kept for each program; older output is dropped. The box must be running, and reading doesn't keep it awake."
+          },
+          "content": "| `type` | Meaning |\n|---|---|\n| `stdout`, `stderr` | `data` is the output. `cursor` is where the next part begins |\n| `skipped` | `bytes` of the output are gone, because the program wrote faster than you read, or long ago |\n| `ping` | Nothing new. The first line, and one every 20 quiet seconds to keep the connection open |\n| `more` | The last line: that is all for now. Ask again with this `cursor` |\n| `end` | The last line: the program has ended and you have everything. With `exit_code` and `ended_by` |\n\nAn answer that ends with neither `more` nor `end` broke off. Ask again with the last `cursor` you got. Ignore a `type` you don't know."
+        },
         "parameters": [
           {
             "name": "id",
@@ -6644,13 +6818,18 @@
     "/v1/boxes/{id}/programs/{program}/input": {
       "post": {
         "operationId": "programs_input",
-        "x-fern-sdk-group-name": "programs",
-        "x-fern-sdk-method-name": "input",
         "tags": [
           "Programs"
         ],
         "summary": "Send input to a program",
         "description": "Passes input to a program that was started with `stdin: true`. Up to 1 MB can wait until the program reads it. It takes all of `data`, or nothing.",
+        "x-mint": {
+          "href": "/api-reference/programs/input",
+          "metadata": {
+            "sidebarTitle": "Send input to a program",
+            "description": "Passes input to a program that was started with `stdin: true`. Up to 1 MB can wait until the program reads it. It takes all of `data`, or nothing."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -6862,13 +7041,18 @@
     "/v1/boxes/{id}/programs/{program}/stop": {
       "post": {
         "operationId": "programs_stop",
-        "x-fern-sdk-group-name": "programs",
-        "x-fern-sdk-method-name": "stop",
         "tags": [
           "Programs"
         ],
         "summary": "Stop a program",
         "description": "Asks a program and everything it started to end. The answer comes within a few seconds and can still say `running`. Stopping a program that has ended changes nothing.",
+        "x-mint": {
+          "href": "/api-reference/programs/stop",
+          "metadata": {
+            "sidebarTitle": "Stop a program",
+            "description": "Asks a program and everything it started to end. The answer comes within a few seconds and can still say `running`. Stopping a program that has ended changes nothing."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -7106,13 +7290,18 @@
     "/v1/boxes/{id}/files": {
       "get": {
         "operationId": "files_download",
-        "x-fern-sdk-group-name": "files",
-        "x-fern-sdk-method-name": "download",
         "tags": [
           "Files"
         ],
         "summary": "Download a file",
         "description": "Returns the file's bytes. The box must be running.",
+        "x-mint": {
+          "href": "/api-reference/files/download",
+          "metadata": {
+            "sidebarTitle": "Download a file",
+            "description": "Returns the file's bytes. The box must be running."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -7241,7 +7430,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7304,13 +7493,18 @@
       },
       "put": {
         "operationId": "files_upload",
-        "x-fern-sdk-group-name": "files",
-        "x-fern-sdk-method-name": "upload",
         "tags": [
           "Files"
         ],
         "summary": "Upload a file",
         "description": "Writes the request body to a file, up to 100 MB. Missing folders are created and an existing file is replaced. The box must be running.",
+        "x-mint": {
+          "href": "/api-reference/files/upload",
+          "metadata": {
+            "sidebarTitle": "Upload a file",
+            "description": "Writes the request body to a file, up to 100 MB. Missing folders are created and an existing file is replaced. The box must be running."
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -7477,7 +7671,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7542,13 +7736,18 @@
     "/v1/images": {
       "get": {
         "operationId": "images_list",
-        "x-fern-sdk-group-name": "images",
-        "x-fern-sdk-method-name": "list",
         "tags": [
           "Images"
         ],
         "summary": "List images",
         "description": "Returns every image a box can start from. See the [image marketplace](/good-to-know/image-marketplace).",
+        "x-mint": {
+          "href": "/api-reference/images/list",
+          "metadata": {
+            "sidebarTitle": "List images",
+            "description": "Returns every image a box can start from. See the [image marketplace](/good-to-know/image-marketplace)."
+          }
+        },
         "responses": {
           "200": {
             "description": "The images.",
@@ -7616,7 +7815,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7681,13 +7880,18 @@
     "/v1/images/{name}": {
       "get": {
         "operationId": "images_get",
-        "x-fern-sdk-group-name": "images",
-        "x-fern-sdk-method-name": "get",
         "tags": [
           "Images"
         ],
         "summary": "Get an image",
         "description": "Returns one image with its tools and versions.",
+        "x-mint": {
+          "href": "/api-reference/images/get",
+          "metadata": {
+            "sidebarTitle": "Get an image",
+            "description": "Returns one image with its tools and versions."
+          }
+        },
         "parameters": [
           {
             "name": "name",
@@ -7782,7 +7986,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7847,13 +8051,18 @@
     "/v1/balance": {
       "get": {
         "operationId": "balance_get",
-        "x-fern-sdk-group-name": "balance",
-        "x-fern-sdk-method-name": "get",
         "tags": [
           "Balance"
         ],
         "summary": "Get your balance",
         "description": "Returns what is left to spend. Adding money and changing the card only work in the dashboard. See [Check your costs](/guides/check-your-costs).",
+        "x-mint": {
+          "href": "/api-reference/balance/get",
+          "metadata": {
+            "sidebarTitle": "Get your balance",
+            "description": "Returns what is left to spend. Adding money and changing the card only work in the dashboard. See [Check your costs](/guides/check-your-costs)."
+          }
+        },
         "responses": {
           "200": {
             "description": "The balance.",
@@ -7869,6 +8078,7 @@
                       "currency": "aud",
                       "total": 14.2,
                       "trial": 0,
+                      "plan": 0,
                       "paid": 14.2
                     }
                   }
@@ -7897,7 +8107,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7962,14 +8172,19 @@
     "/v1/domains": {
       "get": {
         "operationId": "domains_list",
-        "x-fern-sdk-group-name": "domains",
-        "x-fern-sdk-method-name": "list",
         "tags": [
           "Domains"
         ],
         "summary": "List domains",
         "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nReturns your connected domains, with their DNS records and the names under them.",
-        "x-fern-explorer": false,
+        "x-mint": {
+          "href": "/api-reference/domains/list",
+          "metadata": {
+            "sidebarTitle": "List domains",
+            "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nReturns your connected domains, with their DNS records and the names under them.",
+            "playground": "simple"
+          }
+        },
         "responses": {
           "200": {
             "description": "Your domains.",
@@ -8043,7 +8258,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8106,14 +8321,19 @@
       },
       "post": {
         "operationId": "domains_add",
-        "x-fern-sdk-group-name": "domains",
-        "x-fern-sdk-method-name": "add",
         "tags": [
           "Domains"
         ],
         "summary": "Connect a domain",
         "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nReturns the two DNS records to add at your DNS provider. Then check them. See [Use your own domain](/guides/custom-domains).",
-        "x-fern-explorer": false,
+        "x-mint": {
+          "href": "/api-reference/domains/add",
+          "metadata": {
+            "sidebarTitle": "Connect a domain",
+            "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nReturns the two DNS records to add at your DNS provider. Then check them. See [Use your own domain](/guides/custom-domains).",
+            "playground": "simple"
+          }
+        },
         "requestBody": {
           "required": true,
           "content": {
@@ -8269,7 +8489,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8334,14 +8554,19 @@
     "/v1/domains/{id}/check": {
       "post": {
         "operationId": "domains_check",
-        "x-fern-sdk-group-name": "domains",
-        "x-fern-sdk-method-name": "check",
         "tags": [
           "Domains"
         ],
         "summary": "Check a domain's records",
         "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nLooks for both DNS records now. The domain is `connected` once we have seen the TXT record.",
-        "x-fern-explorer": false,
+        "x-mint": {
+          "href": "/api-reference/domains/check",
+          "metadata": {
+            "sidebarTitle": "Check a domain's records",
+            "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nLooks for both DNS records now. The domain is `connected` once we have seen the TXT record.",
+            "playground": "simple"
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -8473,7 +8698,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8538,14 +8763,19 @@
     "/v1/domains/{id}": {
       "delete": {
         "operationId": "domains_remove",
-        "x-fern-sdk-group-name": "domains",
-        "x-fern-sdk-method-name": "remove",
         "tags": [
           "Domains"
         ],
         "summary": "Disconnect a domain",
         "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nDisconnects the domain and takes every name under it offline. Your boxes aren't touched.",
-        "x-fern-explorer": false,
+        "x-mint": {
+          "href": "/api-reference/domains/remove",
+          "metadata": {
+            "sidebarTitle": "Disconnect a domain",
+            "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nDisconnects the domain and takes every name under it offline. Your boxes aren't touched.",
+            "playground": "simple"
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -8620,7 +8850,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8685,14 +8915,19 @@
     "/v1/domains/{id}/names/{name}": {
       "put": {
         "operationId": "domains_setName",
-        "x-fern-sdk-group-name": "domains",
-        "x-fern-sdk-method-name": "setName",
         "tags": [
           "Domains"
         ],
         "summary": "Show a box at a name",
         "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nMakes a name such as `client1.example.com` show a port of a box, or points a name you have at another box. A new name works after a few minutes, when its `status` is `active`. Anyone can open it, without our warning page.",
-        "x-fern-explorer": false,
+        "x-mint": {
+          "href": "/api-reference/domains/set-name",
+          "metadata": {
+            "sidebarTitle": "Show a box at a name",
+            "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nMakes a name such as `client1.example.com` show a port of a box, or points a name you have at another box. A new name works after a few minutes, when its `status` is `active`. Anyone can open it, without our warning page.",
+            "playground": "simple"
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -8899,7 +9134,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8962,14 +9197,19 @@
       },
       "delete": {
         "operationId": "domains_removeName",
-        "x-fern-sdk-group-name": "domains",
-        "x-fern-sdk-method-name": "removeName",
         "tags": [
           "Domains"
         ],
         "summary": "Delete a name",
         "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nTakes the name offline. Its box isn't touched.",
-        "x-fern-explorer": false,
+        "x-mint": {
+          "href": "/api-reference/domains/remove-name",
+          "metadata": {
+            "sidebarTitle": "Delete a name",
+            "description": "**By request during the free preview.** Email hello@kookabox.dev to try it.\n\nTakes the name offline. Its box isn't touched.",
+            "playground": "simple"
+          }
+        },
         "parameters": [
           {
             "name": "id",
@@ -9054,7 +9294,7 @@
             }
           },
           "429": {
-            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9122,11 +9362,7 @@
       "ApiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "An API key from https://app.kookabox.dev/keys, as `Authorization: Bearer kb_live_...`.",
-        "x-fern-bearer": {
-          "name": "apiKey",
-          "env": "KOOKABOX_API_KEY"
-        }
+        "description": "An API key from https://app.kookabox.dev/keys, as `Authorization: Bearer kb_live_...`."
       }
     },
     "schemas": {
@@ -9361,6 +9597,22 @@
             ],
             "description": "The command the box runs each time it starts, or `null`."
           },
+          "stopped_for": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "memory",
+                  "balance",
+                  "spend_limit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
+          },
           "price_per_hour": {
             "description": "What the box costs an hour while it is running or paused, in Australian dollars. `null` while boxes are free, as they are during the preview.",
             "type": [
@@ -9456,6 +9708,7 @@
           "slept_at",
           "wake_on_visit",
           "start_command",
+          "stopped_for",
           "price_per_hour",
           "cost_so_far",
           "spend_limit",
@@ -9705,6 +9958,22 @@
                   ],
                   "description": "The command the box runs each time it starts, or `null`."
                 },
+                "stopped_for": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "memory",
+                        "balance",
+                        "spend_limit"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
+                },
                 "price_per_hour": {
                   "description": "What the box costs an hour while it is running or paused, in Australian dollars. `null` while boxes are free, as they are during the preview.",
                   "type": [
@@ -9800,6 +10069,7 @@
                 "slept_at",
                 "wake_on_visit",
                 "start_command",
+                "stopped_for",
                 "price_per_hour",
                 "cost_so_far",
                 "spend_limit",
@@ -9829,7 +10099,7 @@
             "description": "Australian dollars."
           },
           "total": {
-            "description": "What is left to spend: `trial` and `paid` together. `null` while boxes are free, as they are during the preview.",
+            "description": "What is left to spend: `trial`, `plan` and `paid` together. They are used in that order. `null` while boxes are free, as they are during the preview.",
             "type": [
               "number",
               "null"
@@ -9837,6 +10107,13 @@
           },
           "trial": {
             "description": "What is left of the trial credit. `null` while boxes are free, as they are during the preview.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "plan": {
+            "description": "What is left of this month's credit from a monthly plan. 0 without one. Plans aren't open yet. `null` while boxes are free, as they are during the preview.",
             "type": [
               "number",
               "null"
@@ -9855,6 +10132,7 @@
           "currency",
           "total",
           "trial",
+          "plan",
           "paid"
         ]
       },
