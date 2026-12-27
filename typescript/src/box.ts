@@ -242,7 +242,7 @@ export class BoxFiles {
     return this.#http.bytes(this.#path, { query: { path, format }, signal });
   }
 
-  /** Writes a file, up to 1 GB. Makes missing folders, and replaces a file that is there. With `format: "tar"` it unpacks an archive into a folder. */
+  /** Writes a file, up to 100 MB. Makes missing folders, and replaces a file that is there. With `format: "tar"` it unpacks an archive into a folder. */
   async write(path: string, data: string | Uint8Array | ArrayBuffer | Blob, { format, signal }: FileOptions = {}): Promise<UploadedFile> {
     return this.#http.json("PUT", this.#path, { query: { path, format }, bytes: data, signal });
   }
