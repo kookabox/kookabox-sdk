@@ -33,6 +33,9 @@ export function sample(schema: any): any {
 export type Seen = { method: string; path: string; query: URLSearchParams; headers: IncomingMessage["headers"]; body: string };
 type Answer = { status?: number; headers?: Record<string, string>; body?: string; hangUp?: boolean; /** Never ends. With a body, the answer starts. */ stuck?: boolean; /** The body starts, and then the connection breaks. */ breaks?: boolean };
 
+/** Live output, for a command and for a program. Written here, because the openapi.json that the docs publish leaves it out. */
+const LIVE = '{"type":"ping"}\n{"type":"stdout","data":"ready\\n","cursor":"6"}\n{"type":"end","exit_code":0,"ended_by":"itself"}\n';
+
 /** The real API's calls, answered with samples. `answers` come first, one for each call. */
 export async function fakeApi(...answers: Answer[]) {
   const seen: Seen[] = [], operations = new Set<string>();
@@ -57,9 +60,9 @@ export async function fakeApi(...answers: Answer[]) {
       const route = routes.find((r) => r.method === req.method && r.at.test(url.pathname));
       if (!route) return void res.writeHead(404).end();
       operations.add(route.op.operationId);
+      if (route.op.operationId === "programs_output" || (route.op.operationId === "boxes_exec" && JSON.parse(body).stream)) return void res.writeHead(200).end(LIVE);
       const content: any = Object.entries<any>(route.op.responses).find(([status]) => Number(status) < 300)![1].content;
       if (!content) return void res.writeHead(204).end();
-      if (content["application/x-ndjson"] && (!content["application/json"] || JSON.parse(body).stream)) return void res.writeHead(200).end(content["application/x-ndjson"].examples.Example.value);
       if (!content["application/json"]) return void res.writeHead(200).end("file text");
       res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(sample(content["application/json"].schema)));
     });
