@@ -135,8 +135,21 @@ describe("a box", () => {
     assert.deepEqual([box.status, box.warnings], ["stopped", undefined]);
   });
 
+  it("makes private preview links, and follows a new key", async () => {
+    const link = { preview_url_template: "https://{port}-abc.kookabox.app/" };
+    const fake = await fakeApi(boxWith({ ...link, preview_key: null }), boxWith({ ...link, preview_key: "aa11" }), boxWith({ ...link, preview_key: "bb22" }), boxWith({ ...link, preview_key: null }));
+    const box = await open(fake.url).boxes.get("abc");
+    assert.equal(await box.setPrivatePreviews(true), box);
+    assert.equal(box.previewUrl(8000), "https://8000-abc.kookabox.app/?kookabox_key=aa11");
+    await box.newPreviewKey();
+    assert.equal(box.previewUrl(3000), "https://3000-abc.kookabox.app/?kookabox_key=bb22");
+    await box.setPrivatePreviews(false);
+    assert.equal(box.previewUrl(3000), "https://3000-abc.kookabox.app/");
+    assert.deepEqual(fake.seen.slice(1).map((s) => JSON.parse(s.body)), [{ private: true }, { new_key: true }, { private: false }]);
+  });
+
   it("makes preview links", async () => {
-    const fake = await fakeApi(boxWith({ preview_url_template: "https://{port}-abc.kookabox.app" }));
+    const fake = await fakeApi(boxWith({ preview_url_template: "https://{port}-abc.kookabox.app", preview_key: null }));
     const box = await open(fake.url).boxes.get("abc");
     assert.equal(box.previewUrl(8000), "https://8000-abc.kookabox.app");
     for (const port of [0, 70000, 1.5]) assert.throws(() => box.previewUrl(port), fails("invalid_options"));

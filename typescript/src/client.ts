@@ -63,6 +63,7 @@ export class Boxes {
       sleep_after_seconds: o.sleepAfterSeconds,
       start_command: o.startCommand,
       wake_on_visit: o.wakeOnVisit,
+      private_previews: o.privatePreviews,
       secrets: o.secrets,
       spend_limit: o.spendLimit,
     };

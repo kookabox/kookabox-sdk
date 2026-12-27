@@ -100,6 +100,16 @@ class AsyncBox(BoxBase):
     async def remove_sleep(self) -> AsyncBox:
         return await self._update("DELETE", "/sleep")
 
+    async def set_private_previews(self, on: bool) -> AsyncBox:
+        """`True`: only people with the full link from `preview_url()` can open the box's preview links, on every port.
+
+        `False`: anyone with a link can, and the key is forgotten. Names under your own domain are always open."""
+        return await self._update("POST", "/preview-access", {"private": on})
+
+    async def new_preview_key(self) -> AsyncBox:
+        """Gives the box a new preview key. Every private link from before stops working. The previews must be private already."""
+        return await self._update("POST", "/preview-access", {"new_key": True})
+
     async def set_start_command(self, command: str) -> AsyncBox:
         """A command that runs each time the box starts."""
         return await self._update("POST", "/start-command", {"command": command})

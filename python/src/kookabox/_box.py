@@ -23,10 +23,12 @@ class BoxBase(BoxData):
         return f"<{type(self).__name__} {self.id} {self.name!r} {self.status}>"
 
     def preview_url(self, port: int) -> str:
-        """The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0."""
+        """The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0.
+
+        With private previews the link has the secret key in it, so send it only to people who may see the app."""
         if not isinstance(port, int) or not 1 <= port <= 65535:
             raise KookaBoxError("invalid_options", "A port is a whole number from 1 to 65535.")
-        return self.preview_url_template.replace("{port}", str(port))
+        return self.preview_url_template.replace("{port}", str(port)) + (f"?kookabox_key={self.preview_key}" if self.preview_key else "")
 
     def _packages_wait(self, end: float, timeout_seconds: float) -> float:
         """How many seconds until the next look at the packages. 0 when they are there."""
@@ -134,6 +136,16 @@ class Box(BoxBase):
 
     def remove_sleep(self) -> Box:
         return self._update("DELETE", "/sleep")
+
+    def set_private_previews(self, on: bool) -> Box:
+        """`True`: only people with the full link from `preview_url()` can open the box's preview links, on every port.
+
+        `False`: anyone with a link can, and the key is forgotten. Names under your own domain are always open."""
+        return self._update("POST", "/preview-access", {"private": on})
+
+    def new_preview_key(self) -> Box:
+        """Gives the box a new preview key. Every private link from before stops working. The previews must be private already."""
+        return self._update("POST", "/preview-access", {"new_key": True})
 
     def set_start_command(self, command: str) -> Box:
         """A command that runs each time the box starts."""

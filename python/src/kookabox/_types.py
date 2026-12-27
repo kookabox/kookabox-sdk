@@ -66,6 +66,10 @@ class BoxData:
     cost_so_far: float | None
     spend_limit: float | None
     preview_url_template: str
+    private_previews: bool
+    """Whether only people with the full link can open the box's preview links."""
+    preview_key: str | None
+    """The secret in a private link. Treat it like a password. None when anyone with a link can open it."""
     warnings: list[str] | None
     """Set when part of a request couldn't be applied."""
 

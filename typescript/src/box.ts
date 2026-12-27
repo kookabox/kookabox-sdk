@@ -58,10 +58,13 @@ export class Box {
     throw new KookaBoxError("connection_failed", "The connection to the box was lost, and the command was stopped.", 200);
   }
 
-  /** The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0. */
+  /**
+   * The public address of a web server in the box. Anyone with the link can open it. The server must listen on 0.0.0.0.
+   * With private previews the link has the secret key in it, so send it only to people who may see the app.
+   */
   previewUrl(port: number): string {
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new KookaBoxError("invalid_options", "A port is a whole number from 1 to 65535.");
-    return this.previewUrlTemplate.replace("{port}", String(port));
+    return this.previewUrlTemplate.replace("{port}", String(port)) + (this.previewKey ? "?kookabox_key=" + this.previewKey : "");
   }
 
   /** Waits until the packages from `create()` are installed. Throws `packages_failed` when they can't be. */
@@ -116,6 +119,19 @@ export class Box {
 
   removeSleep(options?: CallOptions): Promise<this> {
     return this.#update("DELETE", "/sleep", undefined, options);
+  }
+
+  /**
+   * `true`: only people with the full link from `previewUrl()` can open the box's preview links, on every port.
+   * `false`: anyone with a link can, and the key is forgotten. Names under your own domain are always open.
+   */
+  setPrivatePreviews(on: boolean, options?: CallOptions): Promise<this> {
+    return this.#update("POST", "/preview-access", { private: on }, options);
+  }
+
+  /** Gives the box a new preview key. Every private link from before stops working. The previews must be private already. */
+  newPreviewKey(options?: CallOptions): Promise<this> {
+    return this.#update("POST", "/preview-access", { new_key: true }, options);
   }
 
   /** A command that runs each time the box starts. */

@@ -80,6 +80,23 @@ def test_shows_a_web_app(box: Any) -> None:
     assert text == "from the sdk"
 
 
+def test_makes_its_links_private(box: Any) -> None:
+    def get(url: str) -> tuple[int, str]:
+        answer = httpx.get(url, headers={"X-Kookabox-Skip-Warning": "1"})
+        return answer.status_code, answer.text if answer.status_code == 200 else ""
+
+    works, refused = (200, "from the sdk"), (403, "")
+    public = box.preview_url(8000)
+    box.set_private_previews(True)
+    first = box.preview_url(8000)
+    assert (get(public), get(first)) == (refused, works)
+    box.new_preview_key()
+    assert (get(first), get(box.preview_url(8000))) == (refused, works)
+    box.set_private_previews(False)
+    assert box.preview_url(8000) == public
+    assert get(public) == works
+
+
 def test_changes_settings(box: Any) -> None:
     box.set_timeout(3600, on_timeout="delete")
     assert (box.timeout_seconds, box.on_timeout) == (3600, "delete")
