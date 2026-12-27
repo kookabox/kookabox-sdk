@@ -16,7 +16,7 @@ describe("the SDK and the API", () => {
     const fake = await fakeApi();
     const kooka = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url });
     const box = await kooka.boxes.create({
-      name: "a", metadata: { my_key: "b" }, image: "base", packages: { npm: ["x"], pip: ["y"] }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
+      name: "a", metadata: { my_key: "b" }, image: "base", snapshot: "snap_0123456789ab", packages: { npm: ["x"], pip: ["y"] }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
       onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, spendLimit: 1,
     });
     await kooka.boxes.list();
@@ -28,6 +28,10 @@ describe("the SDK and the API", () => {
     await box.newPreviewKey();
     await box.setNetwork({ mode: "list", allow: ["a.com"] });
     assert.deepEqual(await box.getNetwork(), { mode: "open", allow: ["text"], refused: [{ name: "text", at: 1 }] });
+    const snapshot = await box.saveSnapshot({ name: "a" });
+    assert.equal(await snapshot.refresh(), snapshot);
+    await kooka.snapshots.list();
+    await (await kooka.snapshots.get("text")).delete();
     await box.setStartCommand("npm start");
     await box.setSpendLimit(5);
     assert.equal(await box.startCommandOutput(), "text");
@@ -53,7 +57,7 @@ describe("the SDK and the API", () => {
     assert.deepEqual(all.filter((id) => !LEFT_OUT.test(id) && !fake.operations.has(id)), []);
 
     // Every field of every body, by its name in the API.
-    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, SetNetwork: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0 };
+    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, SetNetwork: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0, SaveSnapshot: 0 };
     for (const [path, methods] of Object.entries<any>(api.paths)) {
       const ref = methods.post?.requestBody?.content["application/json"]?.schema.$ref?.split("/").pop();
       if (!(ref in bodies)) continue;
@@ -116,6 +120,7 @@ describe("the SDK and the API", () => {
       CreateBoxOptions: { type: "object", properties: { ...create, ...resources.properties } },
       RunOptions: { type: "object", properties: run },
       ProgramData: schemas.Program,
+      SnapshotData: schemas.Snapshot,
       StartProgramOptions: { type: "object", properties: start },
     };
     for (const [name, schema] of Object.entries(pairs)) compare(name, checker.getDeclaredTypeOfSymbol(exported.find((s) => s.name === name)!), schema);

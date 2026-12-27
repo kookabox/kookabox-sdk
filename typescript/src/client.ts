@@ -1,6 +1,7 @@
 import { Box } from "./box.js";
 import { KookaBoxError } from "./errors.js";
 import { Http, type CallOptions } from "./http.js";
+import { Snapshots } from "./snapshots.js";
 import type { Balance, BoxData, CreateBoxOptions, Image } from "./types.js";
 
 export interface KookaBoxOptions {
@@ -17,6 +18,7 @@ const env = (name: string): string | undefined => (globalThis as { process?: { e
 export class KookaBox {
   readonly boxes: Boxes;
   readonly images: Images;
+  readonly snapshots: Snapshots;
   readonly #http: Http;
 
   constructor(options: KookaBoxOptions = {}) {
@@ -34,6 +36,7 @@ export class KookaBox {
     this.#http = new Http(key, base, options.fetch ?? ((input, init) => fetch(input, init)));
     this.boxes = new Boxes(this.#http);
     this.images = new Images(this.#http);
+    this.snapshots = new Snapshots(this.#http);
   }
 
   async balance(options?: CallOptions): Promise<Balance> {
@@ -56,6 +59,7 @@ export class Boxes {
       name: o.name,
       metadata: o.metadata,
       image: o.image,
+      snapshot: o.snapshot,
       packages: o.packages,
       resources: sized ? { cpu, memory_mb: memoryMb, disk_mb: diskMb } : undefined,
       timeout_seconds: o.timeoutSeconds,

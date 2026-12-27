@@ -70,6 +70,38 @@ class NetworkDetails:
     """The last 20 websites that the box asked for and couldn't reach, the newest first."""
 
 
+@dataclass(frozen=True)
+class SnapshotPackages:
+    npm: list[str]
+    pip: list[str]
+
+
+class SnapshotData:
+    """A snapshot's details as they were at the last call. `refresh()` reads them again."""
+
+    id: str
+    name: str | None
+    status: Literal["saving", "ready", "failed"]
+    """A box can start from it once it is `ready`."""
+    error: str | None
+    """Why it failed."""
+    size_mb: int
+    """Everything in it that isn't in our image. It counts towards your account's disk."""
+    box_id: str
+    """The box it was made from. That box may be gone by now."""
+    image: str
+    image_version: str | None
+    start_command: str | None
+    sleep_after_seconds: int | None
+    wake_on_visit: bool
+    network: BoxNetwork
+    packages: SnapshotPackages
+    """The packages from `create()` that are installed in it."""
+    secret_names: list[str]
+    """The secrets that the box had. Only their names: a new box needs the values again."""
+    created_at: int
+
+
 class BoxData:
     """A box's details as they were at the last call. `refresh()` reads them again."""
 
@@ -81,6 +113,8 @@ class BoxData:
     resources: Resources
     image: str
     image_version: str | None
+    snapshot_id: str | None
+    """The snapshot it was made from."""
     packages: Packages | None
     created_at: int
     """In Unix seconds, like every time here."""

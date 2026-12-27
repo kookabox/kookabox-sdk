@@ -26,7 +26,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     api = fake()
     kooka = sdk.KookaBox("kb_live_test", base_url=api.url)
     box = kooka.boxes.create(
-        name="a", metadata={"my_key": "b"}, image="base", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
+        name="a", metadata={"my_key": "b"}, image="base", snapshot="snap_0123456789ab", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
         on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, network={"mode": "list", "allow": ["a.com"]}, secrets={"MY_KEY": "d"}, spend_limit=1,
     )
     assert box.metadata == {"my_label": "x"}
@@ -40,6 +40,11 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     assert box.new_preview_key() is box
     assert box.set_network("list", ["a.com"]) is box
     assert box.get_network() == kookabox.NetworkDetails("open", ["text"], [kookabox.RefusedWebsite("text", 1)])
+    snapshot = box.save_snapshot(name="a")
+    assert snapshot.refresh() is snapshot
+    assert snapshot.packages == kookabox.SnapshotPackages(["text"], ["text"])
+    kooka.snapshots.list()
+    kooka.snapshots.get("text").delete()
     box.set_start_command("npm start")
     box.set_spend_limit(5)
     assert box.start_command_output() == "text"
@@ -78,7 +83,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         for key in {"resources", "packages", "network"} & set(sent):
             assert set(sent[key]) == set(properties[key]["properties"]), key
         checked += 1
-    assert checked == 12
+    assert checked == 13
 
 
 def compare(where: str, hint: Any, schema: Any, wrong: list[str]) -> None:
@@ -133,10 +138,10 @@ def test_the_types_are_those_of_the_api() -> None:
     wrong: list[str] = []
     for name, schema in {
         "BoxData": schemas["Box"], "CommandResult": schemas["CommandResult"], "UploadedFile": schemas["UploadedFile"], "Image": schemas["Image"],
-        "Balance": schemas["Balance"], "ProgramData": schemas["Program"], "NetworkDetails": schemas["Network"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
+        "Balance": schemas["Balance"], "ProgramData": schemas["Program"], "SnapshotData": schemas["Snapshot"], "NetworkDetails": schemas["Network"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
     }.items():
         cls = getattr(_types, name)
-        assert is_dataclass(cls) or name in ("BoxData", "ProgramData")
+        assert is_dataclass(cls) or name in ("BoxData", "ProgramData", "SnapshotData")
         compare_class(name, cls, schema, wrong)
 
     create = dict(schemas["CreateBox"]["properties"])

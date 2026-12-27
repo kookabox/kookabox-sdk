@@ -1,7 +1,8 @@
 import { KookaBoxError } from "./errors.js";
 import { bytesOf, decoder, joined, type CallOptions, type Http } from "./http.js";
 import { BoxPrograms } from "./programs.js";
-import type { BoxData, CommandResult, LiveOptions, NetworkDetails, NetworkOptions, RunOptions, SecretInfo, UploadedFile } from "./types.js";
+import { Snapshot } from "./snapshots.js";
+import type { BoxData, CommandResult, LiveOptions, NetworkDetails, NetworkOptions, RunOptions, SecretInfo, SnapshotData, UploadedFile } from "./types.js";
 
 const at = (id: string, rest = "") => "/v1/boxes/" + encodeURIComponent(id) + rest;
 
@@ -173,6 +174,14 @@ export class Box {
 
   removeSpendLimit(options?: CallOptions): Promise<this> {
     return this.#update("DELETE", "/spend-limit", undefined, options);
+  }
+
+  /**
+   * Saves the box's files, packages and settings, so that new boxes can start from them. It returns at once: `await snapshot.wait()` until it is ready.
+   * A running box stands still meanwhile, then goes on. Secrets aren't saved, but a key that you wrote into a file is.
+   */
+  async saveSnapshot({ name, ...options }: { name?: string } & CallOptions = {}): Promise<Snapshot> {
+    return new Snapshot(this.#http, await this.#http.json<SnapshotData>("POST", at(this.id, "/snapshots"), { json: { name }, timeoutMs: 120_000, ...options }));
   }
 
   /** Deletes the box and every file in it, for good. */

@@ -7,6 +7,7 @@ from urllib.parse import quote
 import httpx
 
 from ._async_box import AsyncBox
+from ._async_snapshots import AsyncSnapshots
 from ._client import create_body, key_and_address
 from ._http import AsyncHttp
 from ._types import Balance, Image, NetworkToSet, OnTimeout, PackagesToInstall, read
@@ -24,6 +25,7 @@ class AsyncKookaBox:
         self._http = AsyncHttp(*key_and_address(api_key, base_url), http_client)
         self.boxes = AsyncBoxes(self._http)
         self.images = AsyncImages(self._http)
+        self.snapshots = AsyncSnapshots(self._http)
 
     async def balance(self) -> Balance:
         return read(Balance, await self._http.json("GET", "/v1/balance", timeout=60))
@@ -49,6 +51,7 @@ class AsyncBoxes:
         name: str | None = None,
         metadata: dict[str, str] | None = None,
         image: str | None = None,
+        snapshot: str | None = None,
         packages: PackagesToInstall | None = None,
         cpu: float | None = None,
         memory_mb: int | None = None,
@@ -68,6 +71,8 @@ class AsyncBoxes:
         name: a name for you to recognise the box by.
         metadata: your own labels.
         image: what the box starts from, such as `browser`. Default: `base`.
+        snapshot: the id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections
+            that were saved, unless you give others: `start_command=""` and `sleep_after_seconds=0` are for none. Secrets aren't in it: give them again.
         packages: `{"npm": [...], "pip": [...]}`, installed in the background once the box runs: see `box.wait_for_packages()`.
         cpu: vCPUs.
         timeout_seconds: end the box after this long, whatever it is doing.
@@ -81,7 +86,7 @@ class AsyncBoxes:
         spend_limit: the most this box may cost in its whole life, in Australian dollars.
         """
         body = create_body(
-            name=name, metadata=metadata, image=image, packages=packages, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
+            name=name, metadata=metadata, image=image, snapshot=snapshot, packages=packages, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
             on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit,
             private_previews=private_previews, network=network, secrets=secrets, spend_limit=spend_limit,
         )

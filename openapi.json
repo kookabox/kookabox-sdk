@@ -33,6 +33,10 @@
       "description": "See what a box can start from."
     },
     {
+      "name": "Snapshots",
+      "description": "Save a box as it is, and start new boxes from it."
+    },
+    {
       "name": "Balance",
       "description": "See what is left to spend."
     },
@@ -93,6 +97,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -325,6 +330,7 @@
                           },
                           "image": "base",
                           "image_version": "2026-12-21",
+                          "snapshot_id": null,
                           "packages": null,
                           "created_at": 1797750000,
                           "timeout_seconds": null,
@@ -471,6 +477,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -779,6 +786,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -1003,6 +1011,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -1187,6 +1196,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -1371,6 +1381,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -1592,6 +1603,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": 3600,
@@ -1814,6 +1826,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -2015,6 +2028,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -2217,6 +2231,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -2398,6 +2413,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -2626,6 +2642,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -2811,6 +2828,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -3779,6 +3797,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -4010,6 +4029,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -4214,6 +4234,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -4615,6 +4636,7 @@
                       },
                       "image": "base",
                       "image_version": "2026-12-21",
+                      "snapshot_id": null,
                       "packages": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
@@ -4731,6 +4753,786 @@
                       "error": {
                         "code": "payload_too_large",
                         "message": "The upload is too large."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/boxes/{id}/snapshots": {
+      "post": {
+        "operationId": "snapshots_save",
+        "x-fern-sdk-group-name": "snapshots",
+        "x-fern-sdk-method-name": "save",
+        "tags": [
+          "Snapshots"
+        ],
+        "summary": "Save a snapshot",
+        "description": "Saves the box as it is now, so new boxes can start from it. A running box stands still while it is saved, for a few seconds or longer with many files, and then goes on.\n\nThe answer comes before it is done: ask for the snapshot until its `status` is `ready` or `failed`.\n\nAll files are saved, with installed packages, the start command, the sleep setting and the limit on connections. Running programs and secrets aren't. **A key that someone wrote into a file is saved with it.** A snapshot isn't a backup: it is on the same server as the box.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSnapshot"
+              },
+              "examples": {
+                "Example": {
+                  "value": {
+                    "name": "tools installed"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The snapshot, being saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "snap_4f1c0a9be27d",
+                      "object": "snapshot",
+                      "name": "tools installed",
+                      "status": "saving",
+                      "error": null,
+                      "size_mb": 312,
+                      "box_id": "a1b2c3d4e5f6",
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "start_command": null,
+                      "sleep_after_seconds": 900,
+                      "wake_on_visit": false,
+                      "network": {
+                        "mode": "open",
+                        "allow": []
+                      },
+                      "packages": {
+                        "npm": [
+                          "typescript@5"
+                        ],
+                        "pip": []
+                      },
+                      "secret_names": [
+                        "OPENAI_API_KEY"
+                      ],
+                      "created_at": 1797750000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "resources.cpu must be a number between 0.25 and 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "There isn't enough money for this, or the box is at its spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "top_up_required",
+                        "message": "Your balance is used up. Your files are kept. Top up at https://app.kookabox.dev/billing"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account has as many snapshots, or as much disk, as it can have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "account_limit",
+                        "message": "An account can have 3 snapshots. Delete one first."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such snapshot or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Snapshot not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box can't be saved now, or a box still needs the snapshot: `snapshot_conflict`. Or the server is full: `machine_full`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "snapshot_conflict",
+                        "message": "The box demo was made from this snapshot and needs its files. Delete that box first."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "payload_too_large",
+                        "message": "The upload is too large."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots": {
+      "get": {
+        "operationId": "snapshots_list",
+        "x-fern-sdk-group-name": "snapshots",
+        "x-fern-sdk-method-name": "list",
+        "tags": [
+          "Snapshots"
+        ],
+        "summary": "List snapshots",
+        "description": "Returns every snapshot in your account, newest first.",
+        "responses": {
+          "200": {
+            "description": "Your snapshots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotList"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "snap_4f1c0a9be27d",
+                          "object": "snapshot",
+                          "name": "tools installed",
+                          "status": "ready",
+                          "error": null,
+                          "size_mb": 312,
+                          "box_id": "a1b2c3d4e5f6",
+                          "image": "base",
+                          "image_version": "2026-12-21",
+                          "start_command": null,
+                          "sleep_after_seconds": 900,
+                          "wake_on_visit": false,
+                          "network": {
+                            "mode": "open",
+                            "allow": []
+                          },
+                          "packages": {
+                            "npm": [
+                              "typescript@5"
+                            ],
+                            "pip": []
+                          },
+                          "secret_names": [
+                            "OPENAI_API_KEY"
+                          ],
+                          "created_at": 1797750000
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/snapshots/{id}": {
+      "get": {
+        "operationId": "snapshots_get",
+        "x-fern-sdk-group-name": "snapshots",
+        "x-fern-sdk-method-name": "get",
+        "tags": [
+          "Snapshots"
+        ],
+        "summary": "Get a snapshot",
+        "description": "Returns one snapshot. Create a box with its id as `snapshot` to start from it.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The snapshot's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^snap_[a-f0-9]{12}$"
+            },
+            "example": "snap_4f1c0a9be27d"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "snap_4f1c0a9be27d",
+                      "object": "snapshot",
+                      "name": "tools installed",
+                      "status": "ready",
+                      "error": null,
+                      "size_mb": 312,
+                      "box_id": "a1b2c3d4e5f6",
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "start_command": null,
+                      "sleep_after_seconds": 900,
+                      "wake_on_visit": false,
+                      "network": {
+                        "mode": "open",
+                        "allow": []
+                      },
+                      "packages": {
+                        "npm": [
+                          "typescript@5"
+                        ],
+                        "pip": []
+                      },
+                      "secret_names": [
+                        "OPENAI_API_KEY"
+                      ],
+                      "created_at": 1797750000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such snapshot or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Snapshot not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "snapshots_delete",
+        "x-fern-sdk-group-name": "snapshots",
+        "x-fern-sdk-method-name": "delete",
+        "tags": [
+          "Snapshots"
+        ],
+        "summary": "Delete a snapshot",
+        "description": "Deletes the snapshot for good. Boxes made from it need its files, so delete those first. The box it was made from isn't touched.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The snapshot's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^snap_[a-f0-9]{12}$"
+            },
+            "example": "snap_4f1c0a9be27d"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The snapshot is gone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedSnapshot"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "snap_4f1c0a9be27d",
+                      "object": "snapshot",
+                      "deleted": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account has as many snapshots, or as much disk, as it can have.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "account_limit",
+                        "message": "An account can have 3 snapshots. Delete one first."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such snapshot or box.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Snapshot not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box can't be saved now, or a box still needs the snapshot: `snapshot_conflict`. Or the server is full: `machine_full`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "snapshot_conflict",
+                        "message": "The box demo was made from this snapshot and needs its files. Delete that box first."
                       }
                     }
                   }
@@ -8401,6 +9203,13 @@
               "null"
             ]
           },
+          "snapshot_id": {
+            "description": "The snapshot it was made from, or `null`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "packages": {
             "anyOf": [
               {
@@ -8560,7 +9369,7 @@
             ]
           },
           "cost_so_far": {
-            "description": "What running the box has cost since it was created, in Australian dollars, without disk. Every started minute counts. A start or a stop can take a minute to show. `null` while boxes are free, as they are during the preview.",
+            "description": "What running the box has cost since it was created, in Australian dollars, without disk. Every started second counts. A start or a stop can take a minute to show. `null` while boxes are free, as they are during the preview.",
             "type": [
               "number",
               "null"
@@ -8637,6 +9446,7 @@
           "resources",
           "image",
           "image_version",
+          "snapshot_id",
           "packages",
           "created_at",
           "timeout_seconds",
@@ -8732,6 +9542,13 @@
                 },
                 "image_version": {
                   "description": "The version of that image, a date. A box keeps its version; new boxes get the newest.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "snapshot_id": {
+                  "description": "The snapshot it was made from, or `null`.",
                   "type": [
                     "string",
                     "null"
@@ -8896,7 +9713,7 @@
                   ]
                 },
                 "cost_so_far": {
-                  "description": "What running the box has cost since it was created, in Australian dollars, without disk. Every started minute counts. A start or a stop can take a minute to show. `null` while boxes are free, as they are during the preview.",
+                  "description": "What running the box has cost since it was created, in Australian dollars, without disk. Every started second counts. A start or a stop can take a minute to show. `null` while boxes are free, as they are during the preview.",
                   "type": [
                     "number",
                     "null"
@@ -8973,6 +9790,7 @@
                 "resources",
                 "image",
                 "image_version",
+                "snapshot_id",
                 "packages",
                 "created_at",
                 "timeout_seconds",
@@ -9332,6 +10150,11 @@
             "type": "string",
             "maxLength": 200
           },
+          "snapshot": {
+            "description": "Optional. The id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections that were saved, unless you send others. Secrets aren't in a snapshot: send them again.",
+            "type": "string",
+            "pattern": "^snap_[a-f0-9]{12}$"
+          },
           "packages": {
             "description": "Optional. Packages to install once the box runs, up to 20 of each kind. The box is returned at once; its `packages.status` says when they are ready.",
             "type": "object",
@@ -9397,13 +10220,13 @@
             ]
           },
           "sleep_after_seconds": {
-            "description": "Optional. Put the box to sleep after this many seconds without use, from 300 to 86400. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot, doesn't count as use.",
+            "description": "Optional. Put the box to sleep after this many seconds without use, from 300 to 86400. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot, doesn't count as use. `0` is never, for a box from a snapshot that has a time.",
             "type": "integer",
-            "minimum": 300,
+            "minimum": 0,
             "maximum": 86400
           },
           "start_command": {
-            "description": "Optional. A command the box runs each time it starts, such as `npm start`, in `/workspace`. After a crash it runs again. With `packages`, it waits until they are installed. Anyone who can see the box can read it, so put keys in `secrets` instead.",
+            "description": "Optional. A command the box runs each time it starts, such as `npm start`, in `/workspace`. After a crash it runs again. With `packages`, it waits until they are installed. Anyone who can see the box can read it, so put keys in `secrets` instead. An empty text is none, for a box from a snapshot that has one.",
             "type": "string",
             "maxLength": 4096
           },
@@ -10438,6 +11261,347 @@
         },
         "required": [
           "name",
+          "object",
+          "deleted"
+        ]
+      },
+      "SaveSnapshot": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "A name for you to recognise the snapshot by.",
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "Snapshot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The snapshot's id."
+          },
+          "object": {
+            "type": "string",
+            "const": "snapshot"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "saving",
+              "ready",
+              "failed"
+            ],
+            "description": "A box can start from it once it is `ready`."
+          },
+          "error": {
+            "description": "Why it failed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size_mb": {
+            "type": "integer",
+            "description": "Everything in it that differs from our image. It counts towards your account's disk."
+          },
+          "box_id": {
+            "type": "string",
+            "description": "The box it was made from. That box may be gone by now."
+          },
+          "image": {
+            "type": "string",
+            "description": "The image that box was made from."
+          },
+          "image_version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start_command": {
+            "description": "A new box gets this start command, unless you send another.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sleep_after_seconds": {
+            "description": "A new box falls asleep after this long without use, unless you send something else.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "wake_on_visit": {
+            "type": "boolean"
+          },
+          "network": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "list",
+                  "none"
+                ],
+                "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+              },
+              "allow": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "mode",
+              "allow"
+            ],
+            "description": "Which sites a new box can connect to, unless you send something else."
+          },
+          "packages": {
+            "type": "object",
+            "properties": {
+              "npm": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "pip": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "npm",
+              "pip"
+            ],
+            "description": "Packages that were chosen when the box, or a box before it, was made. They are installed in a new box already."
+          },
+          "secret_names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The secrets the box had. Only their names: a new box needs the values again."
+          },
+          "created_at": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "When it was saved, in Unix seconds."
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "name",
+          "status",
+          "error",
+          "size_mb",
+          "box_id",
+          "image",
+          "image_version",
+          "start_command",
+          "sleep_after_seconds",
+          "wake_on_visit",
+          "network",
+          "packages",
+          "secret_names",
+          "created_at"
+        ]
+      },
+      "SnapshotList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The snapshot's id."
+                },
+                "object": {
+                  "type": "string",
+                  "const": "snapshot"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "saving",
+                    "ready",
+                    "failed"
+                  ],
+                  "description": "A box can start from it once it is `ready`."
+                },
+                "error": {
+                  "description": "Why it failed.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "size_mb": {
+                  "type": "integer",
+                  "description": "Everything in it that differs from our image. It counts towards your account's disk."
+                },
+                "box_id": {
+                  "type": "string",
+                  "description": "The box it was made from. That box may be gone by now."
+                },
+                "image": {
+                  "type": "string",
+                  "description": "The image that box was made from."
+                },
+                "image_version": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "start_command": {
+                  "description": "A new box gets this start command, unless you send another.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sleep_after_seconds": {
+                  "description": "A new box falls asleep after this long without use, unless you send something else.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "wake_on_visit": {
+                  "type": "boolean"
+                },
+                "network": {
+                  "type": "object",
+                  "properties": {
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "open",
+                        "list",
+                        "none"
+                      ],
+                      "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+                    },
+                    "allow": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "mode",
+                    "allow"
+                  ],
+                  "description": "Which sites a new box can connect to, unless you send something else."
+                },
+                "packages": {
+                  "type": "object",
+                  "properties": {
+                    "npm": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "pip": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "npm",
+                    "pip"
+                  ],
+                  "description": "Packages that were chosen when the box, or a box before it, was made. They are installed in a new box already."
+                },
+                "secret_names": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The secrets the box had. Only their names: a new box needs the values again."
+                },
+                "created_at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "When it was saved, in Unix seconds."
+                }
+              },
+              "required": [
+                "id",
+                "object",
+                "name",
+                "status",
+                "error",
+                "size_mb",
+                "box_id",
+                "image",
+                "image_version",
+                "start_command",
+                "sleep_after_seconds",
+                "wake_on_visit",
+                "network",
+                "packages",
+                "secret_names",
+                "created_at"
+              ]
+            }
+          }
+        },
+        "required": [
+          "object",
+          "data"
+        ]
+      },
+      "DeletedSnapshot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "snapshot"
+          },
+          "deleted": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "id",
           "object",
           "deleted"
         ]
