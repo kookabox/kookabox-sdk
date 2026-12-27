@@ -39,7 +39,7 @@ jobs:
   cli:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26-intel] # GitHub often has no free Mac with Apple's chip
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
