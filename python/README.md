@@ -83,7 +83,13 @@ box.programs.start("python3 -m http.server 8000 --bind 0.0.0.0 --directory site"
 print(box.preview_url(8000))
 ```
 
-Anyone with the link can open it.
+Anyone with the link can open it. To let in only the people you send it to, make the links private:
+
+```python
+box.set_private_previews(True)
+print(box.preview_url(8000))  # now with a secret key in it
+box.new_preview_key()  # every link from before stops working
+```
 
 ## Packages, secrets and sleep
 

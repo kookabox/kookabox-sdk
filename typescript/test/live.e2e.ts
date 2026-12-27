@@ -47,6 +47,19 @@ describe("the real API", () => {
     assert.equal(text, "from the sdk");
   });
 
+  it("makes its links private", async () => {
+    const get = async (url: string) => { const r = await fetch(url, { headers: { "X-Kookabox-Skip-Warning": "1" } }); return [r.status, r.status === 200 ? await r.text() : ""]; };
+    const open = box.previewUrl(8000);
+    await box.setPrivatePreviews(true);
+    const first = box.previewUrl(8000);
+    assert.deepEqual([await get(open), await get(first)], [[403, ""], [200, "from the sdk"]]);
+    await box.newPreviewKey();
+    assert.deepEqual([await get(first), await get(box.previewUrl(8000))], [[403, ""], [200, "from the sdk"]]);
+    await box.setPrivatePreviews(false);
+    assert.equal(box.previewUrl(8000), open);
+    assert.deepEqual(await get(open), [200, "from the sdk"]);
+  });
+
   it("changes settings", async () => {
     await box.setTimeout(3600, { onTimeout: "delete" });
     assert.deepEqual([box.timeoutSeconds, box.onTimeout], [3600, "delete"]);

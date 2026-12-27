@@ -80,7 +80,13 @@ await box.programs.start("python3 -m http.server 8000 --bind 0.0.0.0 --directory
 console.log(box.previewUrl(8000));
 ```
 
-Anyone with the link can open it.
+Anyone with the link can open it. To let in only the people you send it to, make the links private:
+
+```ts
+await box.setPrivatePreviews(true);
+console.log(box.previewUrl(8000)); // now with a secret key in it
+await box.newPreviewKey(); // every link from before stops working
+```
 
 ## Packages, secrets and sleep
 

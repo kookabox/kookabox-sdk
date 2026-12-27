@@ -168,11 +168,24 @@ def test_sends_false_and_leaves_out_what_was_not_given(fake: Any, client: Any) -
 
 
 def test_makes_preview_links(fake: Any, client: Any) -> None:
-    box = client(fake(box_with(preview_url_template="https://{port}-x.kookabox.app/")).url).boxes.get("text")
+    box = client(fake(box_with(preview_url_template="https://{port}-x.kookabox.app/", preview_key=None)).url).boxes.get("text")
     assert box.preview_url(8000) == "https://8000-x.kookabox.app/"
     for port in (0, 65536, "80"):
         with Fails("invalid_options"):
             box.preview_url(port)  # type: ignore[arg-type]
+
+
+def test_makes_private_preview_links_and_follows_a_new_key(fake: Any, client: Any) -> None:
+    api = fake(*(box_with(preview_url_template="https://{port}-x.kookabox.app/", preview_key=key) for key in (None, "aa11", "bb22", None)))
+    box = client(api.url).boxes.get("text")
+    assert box.set_private_previews(True) is box
+    assert box.preview_url(8000) == "https://8000-x.kookabox.app/?kookabox_key=aa11"
+    assert "aa11" not in repr(box)
+    box.new_preview_key()
+    assert box.preview_url(3000) == "https://3000-x.kookabox.app/?kookabox_key=bb22"
+    box.set_private_previews(False)
+    assert box.preview_url(3000) == "https://3000-x.kookabox.app/"
+    assert [json.loads(s.body) for s in api.seen[1:]] == [{"private": True}, {"new_key": True}, {"private": False}]
 
 
 def test_waits_for_packages(fake: Any, client: Any) -> None:

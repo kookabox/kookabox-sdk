@@ -22,7 +22,7 @@
     },
     {
       "name": "Programs",
-      "description": "Leave programs running in the background, read their output and send them input. Coming soon."
+      "description": "Leave programs running in the background, read their output and send them input."
     },
     {
       "name": "Files",
@@ -98,8 +98,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -330,8 +330,8 @@
                           "timeout_seconds": null,
                           "on_timeout": null,
                           "expires_at": null,
-                          "price_per_hour": 0.075,
-                          "cost_so_far": 0.0025,
+                          "price_per_hour": null,
+                          "cost_so_far": null,
                           "spend_limit": null,
                           "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                         }
@@ -476,8 +476,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -784,8 +784,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -1008,8 +1008,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -1192,8 +1192,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -1376,8 +1376,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -1597,8 +1597,8 @@
                       "timeout_seconds": 3600,
                       "on_timeout": "stop",
                       "expires_at": 1797753600,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -1819,8 +1819,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -2020,8 +2020,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": 10,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -2222,8 +2222,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
                     }
@@ -2403,8 +2403,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
                       "start_command": {
@@ -2631,8 +2631,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
                       "start_command": null
@@ -2816,8 +2816,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
                       "start_command": {
@@ -3784,8 +3784,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
                       "sleep_after_seconds": 900,
@@ -4015,8 +4015,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
-                      "price_per_hour": 0.075,
-                      "cost_so_far": 0.0025,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
                       "spend_limit": null,
                       "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
                       "sleep_after_seconds": null,
@@ -4081,6 +4081,229 @@
                       "error": {
                         "code": "box_not_running",
                         "message": "The box is not running."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/boxes/{id}/preview-access": {
+      "post": {
+        "operationId": "boxes_setPreviewAccess",
+        "x-fern-sdk-group-name": "boxes",
+        "x-fern-sdk-method-name": "setPreviewAccess",
+        "tags": [
+          "Boxes"
+        ],
+        "summary": "Make preview links private",
+        "description": "With `private`, only visitors with the box's `preview_key` can open its preview links, on every port. Add the key to a link once, as `?kookabox_key=...`: the browser then remembers it for 7 days. Programs send it in the header `X-Kookabox-Key`.\n\nWith `new_key`, every link from before stops working. A connection that is already open, such as a WebSocket, stays until it closes. Names under your own domain stay open to everyone.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPreviewAccess"
+              },
+              "examples": {
+                "Example": {
+                  "value": {
+                    "private": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The box, with its preview key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "a1b2c3d4e5f6",
+                      "object": "box",
+                      "status": "running",
+                      "name": "demo",
+                      "metadata": {},
+                      "resources": {
+                        "cpu": 1,
+                        "memory_mb": 1024,
+                        "disk_mb": null
+                      },
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "packages": null,
+                      "created_at": 1797750000,
+                      "timeout_seconds": null,
+                      "on_timeout": null,
+                      "expires_at": null,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
+                      "spend_limit": null,
+                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
+                      "private_previews": true,
+                      "preview_key": "0123456789abcdef0123456789abcdef"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "resources.cpu must be a number between 0.25 and 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Box not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "payload_too_large",
+                        "message": "The upload is too large."
                       }
                     }
                   }
@@ -4394,8 +4617,7 @@
           "Programs"
         ],
         "summary": "Start a program",
-        "description": "**Coming soon.** This isn't on the live API yet.\n\nStarts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops or falls asleep. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running).\n\nA box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake.",
-        "x-fern-explorer": false,
+        "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops or falls asleep. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running).\n\nA box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake.",
         "parameters": [
           {
             "name": "id",
@@ -4646,8 +4868,7 @@
           "Programs"
         ],
         "summary": "List programs",
-        "description": "**Coming soon.** This isn't on the live API yet.\n\nReturns the programs you started in the background, and at least the last 8 that ended. It works while the box is off, and doesn't wake it.",
-        "x-fern-explorer": false,
+        "description": "Returns the programs you started in the background, and at least the last 8 that ended. It works while the box is off, and doesn't wake it.",
         "parameters": [
           {
             "name": "id",
@@ -4808,8 +5029,7 @@
           "Programs"
         ],
         "summary": "Get a program",
-        "description": "**Coming soon.** This isn't on the live API yet.\n\nReturns one program: whether it still runs, and how it ended.",
-        "x-fern-explorer": false,
+        "description": "Returns one program: whether it still runs, and how it ended.",
         "parameters": [
           {
             "name": "id",
@@ -4976,8 +5196,7 @@
           "Programs"
         ],
         "summary": "Read a program's output",
-        "description": "**Coming soon.** This isn't on the live API yet.\n\nReturns the output, as one JSON object per line. Up to 2 MB is kept for each program; older output is dropped. The box must be running, and reading doesn't keep it awake.\n\n| `type` | Meaning |\n|---|---|\n| `stdout`, `stderr` | `data` is the output. `cursor` is where the next part begins |\n| `skipped` | `bytes` of the output are gone, because the program wrote faster than you read, or long ago |\n| `ping` | Nothing new. The first line, and one every 20 quiet seconds to keep the connection open |\n| `more` | The last line: that is all for now. Ask again with this `cursor` |\n| `end` | The last line: the program has ended and you have everything. With `exit_code` and `ended_by` |\n\nAn answer that ends with neither `more` nor `end` broke off. Ask again with the last `cursor` you got. Ignore a `type` you don't know.",
-        "x-fern-explorer": false,
+        "description": "Returns the output, as one JSON object per line. Up to 2 MB is kept for each program; older output is dropped. The box must be running, and reading doesn't keep it awake.\n\n| `type` | Meaning |\n|---|---|\n| `stdout`, `stderr` | `data` is the output. `cursor` is where the next part begins |\n| `skipped` | `bytes` of the output are gone, because the program wrote faster than you read, or long ago |\n| `ping` | Nothing new. The first line, and one every 20 quiet seconds to keep the connection open |\n| `more` | The last line: that is all for now. Ask again with this `cursor` |\n| `end` | The last line: the program has ended and you have everything. With `exit_code` and `ended_by` |\n\nAn answer that ends with neither `more` nor `end` broke off. Ask again with the last `cursor` you got. Ignore a `type` you don't know.",
         "parameters": [
           {
             "name": "id",
@@ -5202,8 +5421,7 @@
           "Programs"
         ],
         "summary": "Send input to a program",
-        "description": "**Coming soon.** This isn't on the live API yet.\n\nPasses input to a program that was started with `stdin: true`. Up to 1 MB can wait until the program reads it. It takes all of `data`, or nothing.",
-        "x-fern-explorer": false,
+        "description": "Passes input to a program that was started with `stdin: true`. Up to 1 MB can wait until the program reads it. It takes all of `data`, or nothing.",
         "parameters": [
           {
             "name": "id",
@@ -5421,8 +5639,7 @@
           "Programs"
         ],
         "summary": "Stop a program",
-        "description": "**Coming soon.** This isn't on the live API yet.\n\nAsks a program and everything it started to end. The answer comes within a few seconds and can still say `running`. Stopping a program that has ended changes nothing.",
-        "x-fern-explorer": false,
+        "description": "Asks a program and everything it started to end. The answer comes within a few seconds and can still say `running`. Stopping a program that has ended changes nothing.",
         "parameters": [
           {
             "name": "id",
@@ -7931,7 +8148,18 @@
           },
           "preview_url_template": {
             "type": "string",
-            "description": "The address of a web server in the box. Replace `{port}` with its port. Anyone with the link can open it."
+            "description": "The address of a web server in the box. Replace `{port}` with its port. Anyone with the link can open it, unless `private_previews` is `true`."
+          },
+          "private_previews": {
+            "type": "boolean",
+            "description": "Whether only visitors with the `preview_key` can open the box's preview links."
+          },
+          "preview_key": {
+            "description": "For private preview links. Add it to a link as `?kookabox_key=...`, or send it in the header `X-Kookabox-Key`. Treat it like a password. `null` when anyone with a link can open it.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "warnings": {
             "description": "Present when part of the request couldn't be applied.",
@@ -7962,7 +8190,9 @@
           "price_per_hour",
           "cost_so_far",
           "spend_limit",
-          "preview_url_template"
+          "preview_url_template",
+          "private_previews",
+          "preview_key"
         ]
       },
       "BoxList": {
@@ -8221,7 +8451,18 @@
                 },
                 "preview_url_template": {
                   "type": "string",
-                  "description": "The address of a web server in the box. Replace `{port}` with its port. Anyone with the link can open it."
+                  "description": "The address of a web server in the box. Replace `{port}` with its port. Anyone with the link can open it, unless `private_previews` is `true`."
+                },
+                "private_previews": {
+                  "type": "boolean",
+                  "description": "Whether only visitors with the `preview_key` can open the box's preview links."
+                },
+                "preview_key": {
+                  "description": "For private preview links. Add it to a link as `?kookabox_key=...`, or send it in the header `X-Kookabox-Key`. Treat it like a password. `null` when anyone with a link can open it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "warnings": {
                   "description": "Present when part of the request couldn't be applied.",
@@ -8252,7 +8493,9 @@
                 "price_per_hour",
                 "cost_so_far",
                 "spend_limit",
-                "preview_url_template"
+                "preview_url_template",
+                "private_previews",
+                "preview_key"
               ]
             }
           }
@@ -8673,6 +8916,10 @@
           },
           "wake_on_visit": {
             "description": "Optional. Let visitors wake the box while it sleeps. They see a page with a Start button; opening the page alone doesn't wake it. Needs `sleep_after_seconds` and `start_command`. A webhook can't press a button, so a box that receives them shouldn't sleep. Then only visits from a browser count as use, so an API that only programs call can fall asleep between requests.",
+            "type": "boolean"
+          },
+          "private_previews": {
+            "description": "Optional. Make the preview links private from the start: only visitors with the box's `preview_key` can open them.",
             "type": "boolean"
           },
           "secrets": {
@@ -9201,6 +9448,20 @@
         "required": [
           "sleep_after_seconds"
         ]
+      },
+      "SetPreviewAccess": {
+        "type": "object",
+        "properties": {
+          "private": {
+            "description": "`true`: only visitors with the box's `preview_key` can open its preview links. `false`: anyone with a link can, and the key is forgotten.",
+            "type": "boolean"
+          },
+          "new_key": {
+            "description": "Give the box a new key. Every link and key from before stops working. The links must be private already.",
+            "type": "boolean",
+            "const": true
+          }
+        }
       },
       "Domain": {
         "type": "object",

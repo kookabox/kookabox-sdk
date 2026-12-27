@@ -17,13 +17,15 @@ describe("the SDK and the API", () => {
     const kooka = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url });
     const box = await kooka.boxes.create({
       name: "a", metadata: { my_key: "b" }, image: "base", packages: { npm: ["x"], pip: ["y"] }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
-      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, secrets: { MY_KEY: "d" }, spendLimit: 1,
+      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, secrets: { MY_KEY: "d" }, spendLimit: 1,
     });
     await kooka.boxes.list();
     await kooka.boxes.get("text");
     for (const call of ["refresh", "start", "stop", "pause", "resume", "removeTimeout", "removeSleep", "removeStartCommand", "restartStartCommand", "removeSpendLimit"] as const) assert.equal(await box[call](), box);
     await box.setTimeout(60, { onTimeout: "delete" });
     await box.setSleep(300, { wakeOnVisit: true });
+    await box.setPrivatePreviews(true);
+    await box.newPreviewKey();
     await box.setStartCommand("npm start");
     await box.setSpendLimit(5);
     assert.equal(await box.startCommandOutput(), "text");
@@ -49,7 +51,7 @@ describe("the SDK and the API", () => {
     assert.deepEqual(all.filter((id) => !LEFT_OUT.test(id) && !fake.operations.has(id)), []);
 
     // Every field of every body, by its name in the API.
-    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0 };
+    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0 };
     for (const [path, methods] of Object.entries<any>(api.paths)) {
       const ref = methods.post?.requestBody?.content["application/json"]?.schema.$ref?.split("/").pop();
       if (!(ref in bodies)) continue;

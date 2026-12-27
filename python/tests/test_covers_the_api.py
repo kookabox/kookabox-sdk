@@ -27,7 +27,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     kooka = sdk.KookaBox("kb_live_test", base_url=api.url)
     box = kooka.boxes.create(
         name="a", metadata={"my_key": "b"}, image="base", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
-        on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, secrets={"MY_KEY": "d"}, spend_limit=1,
+        on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, secrets={"MY_KEY": "d"}, spend_limit=1,
     )
     assert box.metadata == {"my_label": "x"}
     kooka.boxes.list()
@@ -36,6 +36,8 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         assert getattr(box, call)() is box
     box.set_timeout(60, on_timeout="delete")
     box.set_sleep(300, wake_on_visit=True)
+    assert box.set_private_previews(True) is box
+    assert box.new_preview_key() is box
     box.set_start_command("npm start")
     box.set_spend_limit(5)
     assert box.start_command_output() == "text"
@@ -74,7 +76,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         for key in {"resources", "packages"} & set(sent):
             assert set(sent[key]) == set(properties[key]["properties"]), key
         checked += 1
-    assert checked == 10
+    assert checked == 11
 
 
 def compare(where: str, hint: Any, schema: Any, wrong: list[str]) -> None:

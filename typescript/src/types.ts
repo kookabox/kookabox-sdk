@@ -31,6 +31,10 @@ export interface BoxData {
   costSoFar: number | null;
   spendLimit: number | null;
   previewUrlTemplate: string;
+  /** Whether only people with the full link can open the box's preview links. */
+  privatePreviews: boolean;
+  /** The secret in a private link. Treat it like a password. `null` when anyone with a link can open it. */
+  previewKey: string | null;
   /** Present when part of a request couldn't be applied. */
   warnings?: string[];
 }
@@ -58,6 +62,8 @@ export interface CreateBoxOptions {
   startCommand?: string;
   /** Let visitors of a preview link wake the box with a Start button. Needs `sleepAfterSeconds` and `startCommand`. */
   wakeOnVisit?: boolean;
+  /** Make the preview links private from the start: only people with the full link from `box.previewUrl()` can open them. */
+  privatePreviews?: boolean;
   /** Environment variables for the programs in the box, such as API keys. We store them encrypted. */
   secrets?: Record<string, string>;
   /** The most this box may cost in its whole life, in Australian dollars. */
