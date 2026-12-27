@@ -10,6 +10,7 @@ from typing import Any, Literal, TypedDict, TypeVar
 
 BoxStatus = Literal["running", "paused", "sleeping", "stopped", "blocked", "unreachable"]
 OnTimeout = Literal["stop", "delete"]
+StoppedFor = Literal["memory", "balance", "spend_limit"]
 NetworkMode = Literal["open", "list", "none"]
 
 
@@ -125,6 +126,9 @@ class BoxData:
     slept_at: int | None
     wake_on_visit: bool
     start_command: StartCommand | None
+    stopped_for: StoppedFor | None
+    """Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part.
+    `balance`: your balance is used up. `spend_limit`: the box has cost as much as it may. None otherwise."""
     price_per_hour: float | None
     """In Australian dollars, like every amount here. None while boxes are free."""
     cost_so_far: float | None
@@ -233,7 +237,10 @@ class Balance:
 
     currency: Literal["aud"]
     total: float | None
+    """`trial`, `plan` and `paid` together, used in that order."""
     trial: float | None
+    plan: float | None
+    """What is left of this month's credit from a monthly plan."""
     paid: float | None
 
 

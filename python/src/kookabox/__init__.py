@@ -26,6 +26,7 @@ from ._types import (
     SecretInfo,
     SnapshotPackages,
     StartCommand,
+    StoppedFor,
     Tool,
     UploadedFile,
 )
@@ -71,6 +72,7 @@ __all__ = [
     "SnapshotPackages",
     "Snapshots",
     "StartCommand",
+    "StoppedFor",
     "Tool",
     "UploadedFile",
     "__version__",
