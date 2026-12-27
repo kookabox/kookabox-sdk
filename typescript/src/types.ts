@@ -2,6 +2,27 @@
 
 export type BoxStatus = "running" | "paused" | "sleeping" | "stopped" | "blocked" | "unreachable";
 
+/** `open`: every website. `list`: only those in `allow`. `none`: no website. */
+export type NetworkMode = "open" | "list" | "none";
+
+export interface BoxNetwork {
+  mode: NetworkMode;
+  /** Empty, unless the mode is `list`. */
+  allow: string[];
+}
+
+/** Where a box can connect, and what it was refused. */
+export interface NetworkDetails extends BoxNetwork {
+  /** The last 20 websites that the box asked for and couldn't reach, the newest first. */
+  refused: { name: string; at: number }[];
+}
+
+export interface NetworkOptions {
+  mode: NetworkMode;
+  /** For `list`, up to 100: `api.example.com`, `*.example.com` for every name under it, or `packages` for the sites of npm, pip and apt. */
+  allow?: string[];
+}
+
 export interface BoxData {
   id: string;
   /** `paused` keeps programs frozen in memory. `stopped` and `sleeping` end them and keep the files. */
@@ -35,6 +56,8 @@ export interface BoxData {
   privatePreviews: boolean;
   /** The secret in a private link. Treat it like a password. `null` when anyone with a link can open it. */
   previewKey: string | null;
+  /** Which websites the box can reach. `null` while we can't reach its server. */
+  network: BoxNetwork | null;
   /** Present when part of a request couldn't be applied. */
   warnings?: string[];
 }
@@ -64,6 +87,8 @@ export interface CreateBoxOptions {
   wakeOnVisit?: boolean;
   /** Make the preview links private from the start: only people with the full link from `box.previewUrl()` can open them. */
   privatePreviews?: boolean;
+  /** Limit which websites the box can reach, from the start. With `packages`, add `packages` to the list. */
+  network?: NetworkOptions;
   /** Environment variables for the programs in the box, such as API keys. We store them encrypted. */
   secrets?: Record<string, string>;
   /** The most this box may cost in its whole life, in Australian dollars. */

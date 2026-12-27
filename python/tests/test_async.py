@@ -144,7 +144,7 @@ def public(thing: Any) -> dict[str, Any]:
 def test_both_clients_have_the_same_methods() -> None:
     """Fails when a class, method, option, default, type or explanation is in one client and not in the other."""
     names = {n for n in kookabox.__all__ if inspect.isclass(getattr(kookabox, n)) and not hasattr(getattr(kookabox, n), "__dataclass_fields__")}
-    names -= {"KookaBoxError", "PackagesToInstall"}
+    names -= {"KookaBoxError", "PackagesToInstall", "NetworkToSet"}
     plain = {n for n in names if not n.startswith("Async")}
     assert {n for n in names if n.startswith("Async")} == {"Async" + n for n in plain}
     assert len(plain) == 8

@@ -64,6 +64,7 @@ export class Boxes {
       start_command: o.startCommand,
       wake_on_visit: o.wakeOnVisit,
       private_previews: o.privatePreviews,
+      network: o.network,
       secrets: o.secrets,
       spend_limit: o.spendLimit,
     };

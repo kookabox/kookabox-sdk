@@ -97,6 +97,18 @@ def test_makes_its_links_private(box: Any) -> None:
     assert get(public) == works
 
 
+def test_limits_which_websites_it_can_reach(box: Any) -> None:
+    def get(url: str) -> str:
+        return str(box.run("curl -s -m 10 -o /dev/null -w '%{http_code}' " + url).stdout)
+
+    box.set_network("list", ["example.com"])
+    assert (get("https://example.com"), get("https://pypi.org")) == ("200", "000")
+    details = box.get_network()
+    assert (details.mode, details.allow, [r.name for r in details.refused]) == ("list", ["example.com"], ["pypi.org"])
+    box.set_network("open")
+    assert get("https://pypi.org") == "200"
+
+
 def test_changes_settings(box: Any) -> None:
     box.set_timeout(3600, on_timeout="delete")
     assert (box.timeout_seconds, box.on_timeout) == (3600, "delete")

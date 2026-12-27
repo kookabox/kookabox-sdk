@@ -3,5 +3,5 @@ export type { Box, BoxFiles, BoxSecrets } from "./box.js";
 export { KookaBoxError } from "./errors.js";
 export type { CallOptions } from "./http.js";
 export type { BoxPrograms, Program } from "./programs.js";
-export type { Balance, BoxData, BoxStatus, CommandResult, CreateBoxOptions, Image, LiveOptions, ProgramData, ProgramOutput, RunOptions, SecretInfo, StartProgramOptions, UploadedFile } from "./types.js";
+export type { Balance, BoxData, BoxNetwork, BoxStatus, CommandResult, CreateBoxOptions, Image, LiveOptions, NetworkDetails, NetworkMode, NetworkOptions, ProgramData, ProgramOutput, RunOptions, SecretInfo, StartProgramOptions, UploadedFile } from "./types.js";
 export { VERSION } from "./version.js";

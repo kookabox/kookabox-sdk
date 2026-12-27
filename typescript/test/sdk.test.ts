@@ -148,6 +148,15 @@ describe("a box", () => {
     assert.deepEqual(fake.seen.slice(1).map((s) => JSON.parse(s.body)), [{ private: true }, { new_key: true }, { private: false }]);
   });
 
+  it("limits which websites it can reach", async () => {
+    const fake = await fakeApi(boxWith({ network: { mode: "open", allow: [] } }), boxWith({ network: { mode: "list", allow: ["a.com"] } }), boxWith({ network: { mode: "none", allow: [] } }));
+    const box = await open(fake.url).boxes.create({ network: { mode: "open" } });
+    assert.equal(await box.setNetwork({ mode: "list", allow: ["a.com"] }), box);
+    assert.deepEqual(box.network, { mode: "list", allow: ["a.com"] });
+    await box.setNetwork({ mode: "none" });
+    assert.deepEqual(fake.seen.map((s) => JSON.parse(s.body)), [{ network: { mode: "open" } }, { mode: "list", allow: ["a.com"] }, { mode: "none" }]);
+  });
+
   it("makes preview links", async () => {
     const fake = await fakeApi(boxWith({ preview_url_template: "https://{port}-abc.kookabox.app", preview_key: null }));
     const box = await open(fake.url).boxes.get("abc");
