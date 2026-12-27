@@ -3,7 +3,7 @@ export class KookaBoxError extends Error {
   override name = "KookaBoxError";
   /**
    * What went wrong, for your program: the API's code, such as `not_found` or `account_limit`
-   * (https://docs.kookabox.dev/reference/errors), or `connection_failed`, `timeout`, `packages_failed` or `invalid_options` from this SDK.
+   * (https://docs.kookabox.dev/good-to-know/errors), or `connection_failed`, `timeout`, `packages_failed` or `invalid_options` from this SDK.
    */
   readonly code: string;
   /** The HTTP status. Missing when the API didn't answer. */

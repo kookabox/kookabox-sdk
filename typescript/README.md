@@ -135,7 +135,7 @@ try {
 }
 ```
 
-[All error codes](https://docs.kookabox.dev/reference/errors). After "too many requests" the SDK waits and tries again. Calls that only read are also
+[All error codes](https://docs.kookabox.dev/good-to-know/errors). After "too many requests" the SDK waits and tries again. Calls that only read are also
 repeated when the connection fails. Making a box, running a command or starting a program never is, because it could happen twice.
 
 ## Good to know
