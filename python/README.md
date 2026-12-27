@@ -91,6 +91,17 @@ print(box.preview_url(8000))  # now with a secret key in it
 box.new_preview_key()  # every link from before stops working
 ```
 
+## Limit where a box can connect
+
+For code that you don't trust, name the websites it may reach:
+
+```python
+box.set_network("list", ["api.example.com", "*.example.org", "packages"])
+print(box.get_network().refused)  # the last websites it couldn't reach
+```
+
+`packages` stands for the sites of npm, pip and apt. `set_network("none")` blocks every website, and `set_network("open")` lifts the limit. To limit a box from the start, give `network` to `create()`. What it can't do: [the guide](https://docs.kookabox.dev/guides/limit-connections).
+
 ## Packages, secrets and sleep
 
 ```python

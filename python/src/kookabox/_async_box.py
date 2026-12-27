@@ -12,7 +12,7 @@ from ._async_programs import AsyncBoxPrograms
 from ._box import LIVE, BoxBase, command_body, command_timeout
 from ._http import AsyncHttp, Data
 from ._programs import LiveRun
-from ._types import BoxData, CommandResult, OnTimeout, SecretInfo, UploadedFile, fill, read
+from ._types import BoxData, CommandResult, NetworkDetails, NetworkMode, OnTimeout, SecretInfo, UploadedFile, fill, read
 
 
 class AsyncBox(BoxBase):
@@ -109,6 +109,18 @@ class AsyncBox(BoxBase):
     async def new_preview_key(self) -> AsyncBox:
         """Gives the box a new preview key. Every private link from before stops working. The previews must be private already."""
         return await self._update("POST", "/preview-access", {"new_key": True})
+
+    async def set_network(self, mode: NetworkMode, allow: List[str] | None = None) -> AsyncBox:
+        """Limits which websites the box can reach. It works at once, and ends connections that aren't allowed any more.
+
+        mode: `open` for every website, `list` for only those in `allow`, `none` for no website. With a limit, databases and SSH don't work.
+        allow: for `list`, up to 100: `api.example.com`, `*.example.com` for every name under it, or `packages` for the sites of npm, pip and apt.
+            It replaces the whole list."""
+        return await self._update("POST", "/network", {"mode": mode, "allow": allow})
+
+    async def get_network(self) -> NetworkDetails:
+        """Where the box can connect, and the last websites it was refused: what may be missing from your list."""
+        return read(NetworkDetails, await self._http.json("GET", self._path + "/network", timeout=60))
 
     async def set_start_command(self, command: str) -> AsyncBox:
         """A command that runs each time the box starts."""

@@ -4374,6 +4374,433 @@
         }
       }
     },
+    "/v1/boxes/{id}/network": {
+      "get": {
+        "operationId": "boxes_getNetwork",
+        "x-fern-sdk-group-name": "boxes",
+        "x-fern-sdk-method-name": "getNetwork",
+        "tags": [
+          "Boxes"
+        ],
+        "summary": "See where a box can connect",
+        "description": "Which sites the box can connect to, and the last 20 it asked for and couldn't reach. Use those to see what is missing from your list.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The limit, and what it refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Network"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "object": "network",
+                      "mode": "list",
+                      "allow": [
+                        "api.example.com",
+                        "packages"
+                      ],
+                      "refused": [
+                        {
+                          "name": "github.com",
+                          "at": 1797750000
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Box not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "box_not_running",
+                        "message": "The box is not running."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "boxes_setNetwork",
+        "x-fern-sdk-group-name": "boxes",
+        "x-fern-sdk-method-name": "setNetwork",
+        "tags": [
+          "Boxes"
+        ],
+        "summary": "Limit where a box can connect",
+        "description": "With `list`, the box reaches only the websites you name, over HTTP and HTTPS on ports 80 and 443. With `none`, it reaches nothing. Code in the box can't change this, not even as `root`.\n\nIt works at once, without a restart, and ends connections that aren't allowed any more. Each call replaces the whole list. Preview links, the terminal, commands and files keep working.\n\nDatabases, SSH and other connections that aren't websites don't work with a limit.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNetwork"
+              },
+              "examples": {
+                "Example": {
+                  "value": {
+                    "mode": "list",
+                    "allow": [
+                      "api.example.com",
+                      "*.example.org",
+                      "packages"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The box, with its new limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "a1b2c3d4e5f6",
+                      "object": "box",
+                      "status": "running",
+                      "name": "demo",
+                      "metadata": {},
+                      "resources": {
+                        "cpu": 1,
+                        "memory_mb": 1024,
+                        "disk_mb": null
+                      },
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "packages": null,
+                      "created_at": 1797750000,
+                      "timeout_seconds": null,
+                      "on_timeout": null,
+                      "expires_at": null,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
+                      "spend_limit": null,
+                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
+                      "network": {
+                        "mode": "list",
+                        "allow": [
+                          "api.example.com",
+                          "*.example.org",
+                          "packages"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "resources.cpu must be a number between 0.25 and 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Box not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "box_not_running",
+                        "message": "The box is not running."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "payload_too_large",
+                        "message": "The upload is too large."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/boxes/{id}/exec": {
       "post": {
         "operationId": "boxes_exec",
@@ -8161,6 +8588,38 @@
               "null"
             ]
           },
+          "network": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "list",
+                      "none"
+                    ],
+                    "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+                  },
+                  "allow": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "mode",
+                  "allow"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which sites the box can connect to. `null` while we can't reach its server."
+          },
           "warnings": {
             "description": "Present when part of the request couldn't be applied.",
             "type": "array",
@@ -8192,7 +8651,8 @@
           "spend_limit",
           "preview_url_template",
           "private_previews",
-          "preview_key"
+          "preview_key",
+          "network"
         ]
       },
       "BoxList": {
@@ -8464,6 +8924,38 @@
                     "null"
                   ]
                 },
+                "network": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "list",
+                            "none"
+                          ],
+                          "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+                        },
+                        "allow": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "allow"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Which sites the box can connect to. `null` while we can't reach its server."
+                },
                 "warnings": {
                   "description": "Present when part of the request couldn't be applied.",
                   "type": "array",
@@ -8495,7 +8987,8 @@
                 "spend_limit",
                 "preview_url_template",
                 "private_previews",
-                "preview_key"
+                "preview_key",
+                "network"
               ]
             }
           }
@@ -8921,6 +9414,33 @@
           "private_previews": {
             "description": "Optional. Make the preview links private from the start: only visitors with the box's `preview_key` can open them.",
             "type": "boolean"
+          },
+          "network": {
+            "description": "Optional. Limit which sites the box can connect to, from the start. With `packages`, add `packages` to the list.",
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "list",
+                  "none"
+                ],
+                "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+              },
+              "allow": {
+                "description": "For `list`: the sites, up to 100. `api.example.com` is that name only, `*.example.com` is every name under it. `packages` stands for the sites that npm, pip and apt install from.",
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 300
+                }
+              }
+            },
+            "required": [
+              "mode"
+            ]
           },
           "secrets": {
             "description": "Optional. Keys and passwords for the programs in the box, as environment variables: `{\"OPENAI_API_KEY\": \"...\"}`. Up to 50, and 32 KB together. We store them encrypted, and the API never sends a value back.",
@@ -9462,6 +9982,83 @@
             "const": true
           }
         }
+      },
+      "SetNetwork": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "list",
+              "none"
+            ],
+            "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+          },
+          "allow": {
+            "description": "For `list`: the sites, up to 100. `api.example.com` is that name only, `*.example.com` is every name under it. `packages` stands for the sites that npm, pip and apt install from.",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "Network": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "network"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "list",
+              "none"
+            ],
+            "description": "`open`: the whole public internet, as without a limit. `list`: only the sites in `allow`. `none`: nothing."
+          },
+          "allow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The sites on the list. Empty for the other modes."
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "integer",
+                  "description": "When it last asked, in Unix seconds."
+                }
+              },
+              "required": [
+                "name",
+                "at"
+              ]
+            },
+            "description": "The last 20 sites that the box asked for and couldn't reach, the newest first. We keep them only in memory, so a restart of our service clears them."
+          }
+        },
+        "required": [
+          "object",
+          "mode",
+          "allow",
+          "refused"
+        ]
       },
       "Domain": {
         "type": "object",

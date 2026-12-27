@@ -17,7 +17,7 @@ describe("the SDK and the API", () => {
     const kooka = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url });
     const box = await kooka.boxes.create({
       name: "a", metadata: { my_key: "b" }, image: "base", packages: { npm: ["x"], pip: ["y"] }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
-      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, secrets: { MY_KEY: "d" }, spendLimit: 1,
+      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, spendLimit: 1,
     });
     await kooka.boxes.list();
     await kooka.boxes.get("text");
@@ -26,6 +26,8 @@ describe("the SDK and the API", () => {
     await box.setSleep(300, { wakeOnVisit: true });
     await box.setPrivatePreviews(true);
     await box.newPreviewKey();
+    await box.setNetwork({ mode: "list", allow: ["a.com"] });
+    assert.deepEqual(await box.getNetwork(), { mode: "open", allow: ["text"], refused: [{ name: "text", at: 1 }] });
     await box.setStartCommand("npm start");
     await box.setSpendLimit(5);
     assert.equal(await box.startCommandOutput(), "text");
@@ -51,14 +53,14 @@ describe("the SDK and the API", () => {
     assert.deepEqual(all.filter((id) => !LEFT_OUT.test(id) && !fake.operations.has(id)), []);
 
     // Every field of every body, by its name in the API.
-    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0 };
+    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, SetNetwork: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0 };
     for (const [path, methods] of Object.entries<any>(api.paths)) {
       const ref = methods.post?.requestBody?.content["application/json"]?.schema.$ref?.split("/").pop();
       if (!(ref in bodies)) continue;
       const sent = Object.assign({}, ...fake.seen.filter((s) => s.method === "POST" && s.path === path.replace(/\{\w+\}/g, "text")).map((s) => JSON.parse(s.body)));
       const schema = api.components.schemas[ref];
       assert.deepEqual(Object.keys(sent).sort(), Object.keys(schema.properties).sort(), ref);
-      for (const key of ["resources", "packages"]) if (sent[key]) assert.deepEqual(Object.keys(sent[key]).sort(), Object.keys(schema.properties[key].properties).sort());
+      for (const key of ["resources", "packages", "network"]) if (sent[key]) assert.deepEqual(Object.keys(sent[key]).sort(), Object.keys(schema.properties[key].properties).sort());
       delete bodies[ref];
     }
     assert.deepEqual(bodies, {});
@@ -109,6 +111,7 @@ describe("the SDK and the API", () => {
     const { command: _c, ...start } = schemas.StartProgram.properties;
     const pairs: Record<string, any> = {
       BoxData: schemas.Box, CommandResult: schemas.CommandResult, UploadedFile: schemas.UploadedFile, Image: schemas.Image, Balance: schemas.Balance,
+      NetworkDetails: schemas.Network, NetworkOptions: schemas.SetNetwork,
       SecretInfo: schemas.SecretList.properties.data.items,
       CreateBoxOptions: { type: "object", properties: { ...create, ...resources.properties } },
       RunOptions: { type: "object", properties: run },

@@ -1,7 +1,7 @@
 import { KookaBoxError } from "./errors.js";
 import { bytesOf, decoder, joined, type CallOptions, type Http } from "./http.js";
 import { BoxPrograms } from "./programs.js";
-import type { BoxData, CommandResult, LiveOptions, RunOptions, SecretInfo, UploadedFile } from "./types.js";
+import type { BoxData, CommandResult, LiveOptions, NetworkDetails, NetworkOptions, RunOptions, SecretInfo, UploadedFile } from "./types.js";
 
 const at = (id: string, rest = "") => "/v1/boxes/" + encodeURIComponent(id) + rest;
 
@@ -132,6 +132,20 @@ export class Box {
   /** Gives the box a new preview key. Every private link from before stops working. The previews must be private already. */
   newPreviewKey(options?: CallOptions): Promise<this> {
     return this.#update("POST", "/preview-access", { new_key: true }, options);
+  }
+
+  /**
+   * Limits which websites the box can reach: `{ mode: "list", allow: ["api.example.com", "packages"] }`. It works at once, replaces the
+   * whole list, and ends connections that aren't allowed any more. With a limit, databases and SSH don't work.
+   */
+  setNetwork({ mode, allow }: NetworkOptions, options?: CallOptions): Promise<this> {
+    return this.#update("POST", "/network", { mode, allow }, options);
+  }
+
+  /** Where the box can connect, and the last websites it was refused: what may be missing from your list. */
+  async getNetwork(options?: CallOptions): Promise<NetworkDetails> {
+    const { mode, allow, refused } = await this.#http.json<NetworkDetails>("GET", at(this.id, "/network"), { timeoutMs: 60_000, ...options });
+    return { mode, allow, refused };
   }
 
   /** A command that runs each time the box starts. */

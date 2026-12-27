@@ -60,6 +60,16 @@ describe("the real API", () => {
     assert.deepEqual(await get(open), [200, "from the sdk"]);
   });
 
+  it("limits which websites it can reach", async () => {
+    const get = async (url: string) => (await box.run("curl -s -m 10 -o /dev/null -w '%{http_code}' " + url)).stdout;
+    await box.setNetwork({ mode: "list", allow: ["example.com"] });
+    assert.deepEqual([await get("https://example.com"), await get("https://pypi.org")], ["200", "000"]);
+    const { mode, allow, refused } = await box.getNetwork();
+    assert.deepEqual([mode, allow, refused.map((r) => r.name)], ["list", ["example.com"], ["pypi.org"]]);
+    await box.setNetwork({ mode: "open" });
+    assert.equal(await get("https://pypi.org"), "200");
+  });
+
   it("changes settings", async () => {
     await box.setTimeout(3600, { onTimeout: "delete" });
     assert.deepEqual([box.timeoutSeconds, box.onTimeout], [3600, "delete"]);

@@ -188,6 +188,16 @@ def test_makes_private_preview_links_and_follows_a_new_key(fake: Any, client: An
     assert [json.loads(s.body) for s in api.seen[1:]] == [{"private": True}, {"new_key": True}, {"private": False}]
 
 
+def test_limits_which_websites_it_can_reach(fake: Any, client: Any) -> None:
+    api = fake(box_with(network={"mode": "open", "allow": []}), box_with(network={"mode": "list", "allow": ["a.com"]}), box_with(network=None))
+    box = client(api.url).boxes.create(network={"mode": "open"})
+    assert box.set_network("list", ["a.com"]) is box
+    assert (box.network.mode, box.network.allow) == ("list", ["a.com"])
+    box.set_network("none")
+    assert box.network is None
+    assert [json.loads(s.body) for s in api.seen] == [{"network": {"mode": "open"}}, {"mode": "list", "allow": ["a.com"]}, {"mode": "none"}]
+
+
 def test_waits_for_packages(fake: Any, client: Any) -> None:
     def packages(status: str, error: str | None = None) -> Answer:
         return box_with(packages={"npm": [], "pip": ["x"], "status": status, "error": error})

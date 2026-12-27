@@ -88,6 +88,17 @@ console.log(box.previewUrl(8000)); // now with a secret key in it
 await box.newPreviewKey(); // every link from before stops working
 ```
 
+## Limit where a box can connect
+
+For code that you don't trust, name the websites it may reach:
+
+```ts
+await box.setNetwork({ mode: "list", allow: ["api.example.com", "*.example.org", "packages"] });
+console.log((await box.getNetwork()).refused); // the last websites it couldn't reach
+```
+
+`packages` stands for the sites of npm, pip and apt. `{ mode: "none" }` blocks every website, and `{ mode: "open" }` lifts the limit. To limit a box from the start, give `network` to `create()`. What it can't do: [the guide](https://docs.kookabox.dev/guides/limit-connections).
+
 ## Packages, secrets and sleep
 
 ```ts

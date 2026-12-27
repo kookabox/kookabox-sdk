@@ -10,6 +10,7 @@ from typing import Any, Literal, TypedDict, TypeVar
 
 BoxStatus = Literal["running", "paused", "sleeping", "stopped", "blocked", "unreachable"]
 OnTimeout = Literal["stop", "delete"]
+NetworkMode = Literal["open", "list", "none"]
 
 
 class PackagesToInstall(TypedDict, total=False):
@@ -38,6 +39,35 @@ class StartCommand:
     status: Literal["waiting", "running", "finished", "failed"] | None
     exit_code: int | None
     error: str | None
+
+
+class _Mode(TypedDict):
+    mode: NetworkMode
+
+
+class NetworkToSet(_Mode, total=False):
+    allow: list[str]
+
+
+@dataclass(frozen=True)
+class BoxNetwork:
+    mode: NetworkMode
+    allow: list[str]
+    """Empty, unless the mode is `list`."""
+
+
+@dataclass(frozen=True)
+class RefusedWebsite:
+    name: str
+    at: int
+
+
+@dataclass(frozen=True)
+class NetworkDetails:
+    mode: NetworkMode
+    allow: list[str]
+    refused: list[RefusedWebsite]
+    """The last 20 websites that the box asked for and couldn't reach, the newest first."""
 
 
 class BoxData:
@@ -70,6 +100,8 @@ class BoxData:
     """Whether only people with the full link can open the box's preview links."""
     preview_key: str | None
     """The secret in a private link. Treat it like a password. None when anyone with a link can open it."""
+    network: BoxNetwork | None
+    """Which websites the box can reach. None while we can't reach its server."""
     warnings: list[str] | None
     """Set when part of a request couldn't be applied."""
 

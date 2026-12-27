@@ -10,7 +10,7 @@ import httpx
 from ._box import Box
 from ._errors import KookaBoxError
 from ._http import Http
-from ._types import Balance, Image, OnTimeout, PackagesToInstall, read
+from ._types import Balance, Image, NetworkToSet, OnTimeout, PackagesToInstall, read
 
 
 def key_and_address(api_key: str | None, base_url: str | None) -> tuple[str, str]:
@@ -82,6 +82,7 @@ class Boxes:
         start_command: str | None = None,
         wake_on_visit: bool | None = None,
         private_previews: bool | None = None,
+        network: NetworkToSet | None = None,
         secrets: dict[str, str] | None = None,
         spend_limit: float | None = None,
     ) -> Box:
@@ -98,13 +99,14 @@ class Boxes:
         start_command: runs each time the box starts, such as `npm start`.
         wake_on_visit: let visitors of a preview link wake the box with a Start button. Needs `sleep_after_seconds` and `start_command`.
         private_previews: make the preview links private from the start: only people with the full link from `box.preview_url()` can open them.
+        network: limit which websites the box can reach, from the start: `{"mode": "list", "allow": [...]}`. With `packages`, add `packages` to the list. See `box.set_network()`.
         secrets: environment variables for the programs in the box, such as API keys. We store them encrypted.
         spend_limit: the most this box may cost in its whole life, in Australian dollars.
         """
         body = create_body(
             name=name, metadata=metadata, image=image, packages=packages, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
             on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit,
-            private_previews=private_previews, secrets=secrets, spend_limit=spend_limit,
+            private_previews=private_previews, network=network, secrets=secrets, spend_limit=spend_limit,
         )
         return Box(self._http, self._http.json("POST", "/v1/boxes", body=body, timeout=180))
 
