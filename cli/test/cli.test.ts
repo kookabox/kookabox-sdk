@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { create, list, WriteEntry } from "tar";
@@ -307,7 +307,21 @@ describe("try", { concurrency: 4 }, () => {
     const kept = await kookabox(["try", "--keep", "x"], { url: api.url, cwd: project() });
     assert.match(kept.stderr, /still there: 0123456789ab/);
     assert.deepEqual(api.calls().filter((c) => c.startsWith("DELETE")), ["DELETE /v1/boxes/0123456789ab/timeout"]);
-    const before = api.seen.length, refused = await kookabox(["try", "x"], { url: api.url, home, cwd: home });
-    assert.deepEqual([refused.code, api.seen.length], [125, before]);
+    const before = api.seen.length, linked = join(folder(), "link"), next = home + "-next";
+    symlinkSync(home, linked, "junction");
+    for (const how of [{ home, cwd: home }, { home: linked, cwd: home }, { home, cwd: linked }, { home: join(home, "me"), cwd: home }]) {
+      mkdirSync(join(home, "me"), { recursive: true });
+      const refused = await kookabox(["try", "x"], { url: api.url, ...how });
+      assert.deepEqual([refused.code, api.seen.length], [125, before], JSON.stringify(how) + refused.stderr);
+    }
+    mkdirSync(next);
+    try {
+      assert.equal((await kookabox(["try", "x"], { url: api.url, home, cwd: next })).code, 0, "a folder with a name that only begins the same");
+      mkdirSync(join(home, "code"));
+      assert.equal((await kookabox(["try", "x"], { url: api.url, home, cwd: join(home, "code") })).code, 0);
+      assert.equal((await kookabox(["try", "x"], { url: api.url, home: join(home, "gone"), cwd: next })).code, 0);
+    } finally {
+      rmdirSync(next);
+    }
   });
 });

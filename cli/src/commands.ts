@@ -1,5 +1,6 @@
+import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { parse, posix, resolve } from "node:path";
+import { parse, posix, resolve, sep } from "node:path";
 import { KookaBoxError, type Box, type CommandResult, type CreateBoxOptions, type KookaBox, type Snapshot } from "kookabox";
 import { connect, forgetKey, keysPage, keyFile, saveKey } from "./account.js";
 import { commandLine, type Options, type Values } from "./args.js";
@@ -307,10 +308,19 @@ async function each(words: string[], act: (box: Box) => Promise<string>): Promis
   for (const box of await several(words)) say((await act(box)) + " " + titleOf(box) + ".");
 }
 
+function realHome(): string {
+  try {
+    return realpathSync.native(homedir());
+  } catch {
+    return resolve(homedir()); // There is none, as in some containers.
+  }
+}
+
 async function tryIt(call: Call): Promise<number> {
   const { flag, number, signal } = call;
-  const here = process.cwd();
-  if (here === parse(here).root || here === resolve(homedir())) throw new Problem("This is " + here + ", with everything of yours. Go to the folder of the code first.");
+  // The real folders: a home folder is sometimes reached through a link.
+  const here = realpathSync.native(process.cwd()), inside = here.endsWith(sep) ? here : here + sep;
+  if (here === parse(here).root || (realHome() + sep).startsWith(inside)) throw new Problem("This is " + here + ", with everything of yours. Go to the folder of the code first.");
   const files = filesIn(here, (name) => NOT_FOR_TRY.test(name));
   const kooka = connect();
   const options = await newBox(kooka, call);
