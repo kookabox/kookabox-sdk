@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { parse, posix, resolve, sep } from "node:path";
-import { KookaBoxError, type Box, type CommandResult, type CreateBoxOptions, type KookaBox, type NetworkOptions, type Snapshot } from "kookabox";
+import { KookaBoxError, type Box, type CommandResult, type CreateBoxOptions, type KookaBox, type NetworkOptions, type Program, type Snapshot } from "kookabox";
 import { connect, forgetKey, keysPage, keyFile, saveKey } from "./account.js";
 import { commandLine, type Options, type Values } from "./args.js";
 import { downloadFile, downloadFolder, filesIn, isFolderName, kindHere, kindInBox, nameOf, placeOf, uploadFile, uploadFolder, type Copied } from "./copy.js";
@@ -28,7 +28,7 @@ const NEW_BOX: Options = {
 };
 const NEW_BOX_HELP = `  --image <name>         what it starts from, such as browser. Default: base
   --snapshot <id>        or start from a snapshot: its id or name
-  --cpu <number>         vCPUs
+  --cpu <number>         how many vCPUs
   --memory <MB>          memory
   --disk <MB>            disk
   --npm <a,b>            packages to install from npm
@@ -76,6 +76,28 @@ function networkOf(call: Call): NetworkOptions | undefined {
   if (!which) return undefined;
   return which === "allow" ? { mode: "list", allow: call.list.allow } : { mode: which === "internet" ? "open" : "none" };
 }
+
+/** The labels of --label, such as team=web. */
+function labelsOf({ list }: Call): Record<string, string> | undefined {
+  return list.label && Object.fromEntries(list.label.map((label) => {
+    const at = label.indexOf("=");
+    if (at < 1) throw new UsageError("--label needs a name and a value, such as --label team=web.");
+    return [label.slice(0, at), label.slice(at + 1)];
+  }));
+}
+
+/** What --env gives: NAME=value, or NAME for the value that it has on this computer. */
+function envOf({ list }: Call): Record<string, string> | undefined {
+  return list.env && Object.fromEntries(list.env.map((pair) => {
+    const at = pair.indexOf("="), name = at < 0 ? pair : pair.slice(0, at), value = at < 0 ? process.env[name] : pair.slice(at + 1);
+    if (!name) throw new UsageError("--env needs a name, such as --env PORT=3000.");
+    if (value === undefined) throw new UsageError("The environment variable " + name + " isn't set.");
+    return [name, value];
+  }));
+}
+
+/** Where and as whom a command runs. The API wants the whole path of the folder. */
+const howToRun = (call: Call) => ({ cwd: call.text.cwd && posix.resolve("/workspace", call.text.cwd), env: envOf(call), user: call.flag.has("root") ? ("root" as const) : undefined });
 
 /** For `set`: a number, or "off". */
 function numberOrOff(text: Record<string, string>, name: string): number | "off" | undefined {
@@ -138,17 +160,76 @@ async function newBox(kooka: KookaBox, call: Call): Promise<CreateBoxOptions> {
 /** The longest that one command may take. */
 const LONGEST = 900;
 
-async function runIn(box: Box, line: string, { number, flag, signal }: Call): Promise<number> {
+/** Git Bash turns /etc into C:/Program Files/Git/etc before we see it. */
+function warnOfGitBash(...typed: (string | undefined)[]): void {
+  if (process.platform === "win32" && typed.some((text) => text && /\b[a-z]:\/[^"']*\/Git\//i.test(text))) say("Git Bash seems to have changed a path in your command. Put the command in quotes, or MSYS_NO_PATHCONV=1 before kookabox.");
+}
+
+async function runIn(box: Box, line: string, call: Call): Promise<number> {
+  const { number, flag, signal } = call;
   const timeoutSeconds = number.timeout ?? LONGEST;
   const quiet = flag.has("json");
-  if (process.platform === "win32" && /\b[a-z]:\/[^"']*\/Git\//i.test(line)) say("Git Bash seems to have changed a path in your command. Put the command in quotes, or MSYS_NO_PATHCONV=1 before kookabox.");
+  warnOfGitBash(line, call.text.cwd);
   const result: CommandResult = await box.run(line, {
-    timeoutSeconds, signal, user: flag.has("root") ? "root" : undefined,
+    timeoutSeconds, signal, ...howToRun(call),
     ...(quiet ? {} : { onStdout: (text) => write(process.stdout, text), onStderr: (text) => write(process.stderr, text) }),
   });
   if (quiet) json(result);
-  if (result.timedOut) say(`Stopped after ${timeoutSeconds} seconds.` + (number.timeout ? "" : " For something that runs longer, use: kookabox shell"));
+  if (result.timedOut) say(`Stopped after ${timeoutSeconds} seconds.` + (number.timeout ? "" : " For something that runs longer, use: kookabox run --background"));
   return result.timedOut ? 124 : result.exitCode;
+}
+
+async function runInBackground(box: Box, line: string, call: Call): Promise<void> {
+  warnOfGitBash(line, call.text.cwd);
+  const program = await box.programs.start(line, { ...howToRun(call), timeoutSeconds: call.number.timeout });
+  if (call.flag.has("json")) return json(program);
+  say("Started " + program.id + ". See its output: kookabox logs " + (box.name ?? box.id) + " " + program.id);
+  if (!process.stdout.isTTY) out(program.id);
+}
+
+const howItEnded = ({ exitCode, endedBy }: Program): string =>
+  endedBy === "box" ? "ended with its box" : (endedBy === "stop" ? "stopped" : endedBy === "time_limit" ? "ran out of time" : "ended") + (exitCode === null ? "" : ", exit code " + exitCode);
+
+/** The output of a background program. With `follow`, until it ends. */
+async function showOutput(program: Program, follow: boolean, signal: AbortSignal): Promise<void> {
+  for await (const part of program.output({ follow, signal })) {
+    if (part.skipped) say("(" + size(part.skipped) + " of older output is gone)");
+    await write(process[part.stream], part.bytes);
+  }
+  if (follow) say("It " + howItEnded(await program.refresh({ signal })) + ".");
+}
+
+/** Everything about one box, in lines. */
+async function show(box: Box, asJson: boolean): Promise<void> {
+  // Both are asked from the box's server. Without it, the rest can still be shown.
+  const there = box.status !== "unreachable";
+  const [secrets, network] = await Promise.all([there ? box.secrets.list() : null, there ? box.getNetwork() : null]);
+  const secretNames = secrets && secrets.map((s) => s.name), refused = network && network.refused;
+  if (asJson) return json({ ...plain(box), secretNames, refused });
+  const { resources: r, packages: p, startCommand: s } = box, limit = network ?? box.network;
+  const why = { memory: "its server ran out of memory", balance: "your balance is used up", spend_limit: "it reached its spend limit" };
+  const lines: [string, string | false | null | undefined][] = [
+    ["Name", box.name ?? "-"],
+    ["Id", box.id],
+    ["Status", box.status + (box.stoppedFor ? ": " + why[box.stoppedFor] : "")],
+    ["Made", ago(box.createdAt)],
+    ["Image", box.image + (box.imageVersion ? " " + box.imageVersion : "")],
+    ["Snapshot", box.snapshotId],
+    ["Size", r.cpu + " vCPU, " + r.memoryMb + " MB memory" + (r.diskMb === null ? "" : ", " + r.diskMb + " MB disk")],
+    ["Labels", Object.entries(box.metadata).map(([name, value]) => name + "=" + value).join(", ")],
+    ["Packages", p && [...p.npm, ...p.pip].join(", ") + " (" + p.status + (p.error ? ": " + p.error : "") + ")"],
+    ["Start command", s && s.command + (s.status ? " (" + s.status + (s.error ? ": " + s.error : "") + ")" : "")],
+    ["Sleeps", box.sleepAfterSeconds !== null && "after " + box.sleepAfterSeconds + " seconds without use" + (box.wakeOnVisit ? ", and a visitor can wake it" : "")],
+    ["Time limit", box.timeoutSeconds !== null && box.timeoutSeconds + " seconds, then " + box.onTimeout + (box.expiresAt ? " (" + count(Math.max(0, Math.round((box.expiresAt - Date.now() / 1000) / 60)), "minute") + " left)" : "")],
+    ["Websites", limit && (limit.mode === "open" ? "all" : limit.mode === "none" ? "none" : "only " + limit.allow.join(", "))],
+    ["Refused", refused && [...new Set(refused.map((x) => x.name))].join(", ")],
+    ["Secrets", secretNames && secretNames.join(", ")],
+    ["Preview links", box.privatePreviews ? "private" : "open to anyone with the link"],
+    ["Cost", box.pricePerHour !== null && "A$" + box.pricePerHour + " an hour, " + dollars(box.costSoFar) + " so far"],
+    ["Spend limit", box.spendLimit !== null && "A$" + box.spendLimit],
+  ];
+  for (const [what, value] of lines) if (value) out(what.padEnd(15) + value);
+  if (!there) say("Its server doesn't answer right now, so its secrets aren't shown.");
 }
 
 const copied = ({ files, bytes, leftOut }: Copied): string => count(files, "file") + ", " + size(bytes) + (leftOut.length ? ". Left out: " + some(leftOut) : "");
@@ -189,6 +270,7 @@ In a script or CI, set the environment variable KOOKABOX_API_KEY instead.`,
   },
   ls: {
     use: "", does: "List your boxes", words: [0, 0], options: { json: "flag" },
+    help: "  --json                 print them as JSON, with all their settings",
     run: async ({ flag }) => {
       const boxes = await connect().boxes.list();
       if (flag.has("json")) return json(boxes.map(plain));
@@ -196,10 +278,16 @@ In a script or CI, set the environment variable KOOKABOX_API_KEY instead.`,
       table(["NAME", "ID", "STATUS", "IMAGE", "MADE"], boxes.map((b) => [b.name ?? "-", b.id, b.status, b.image, ago(b.createdAt)]));
     },
   },
+  show: {
+    use: "<box>", does: "Show one box: its settings, limits and the names of its secrets", words: [1, 1], options: { json: "flag" },
+    help: "It also shows which websites the box asked for and couldn't reach.\n\n  --json                 print it as JSON",
+    run: async ({ words, flag }) => show(await theBox(words[0]!), flag.has("json")),
+  },
   create: {
     use: "[options]", does: "Make a box", words: [0, 0],
-    options: { ...NEW_BOX, name: "text", sleep: "number", start: "text", wake: "flag", "time-limit": "number", "delete-after": "number", "spend-limit": "number", private: "flag", json: "flag" },
+    options: { ...NEW_BOX, name: "text", label: "each", sleep: "number", start: "text", wake: "flag", "time-limit": "number", "delete-after": "number", "spend-limit": "number", private: "flag", json: "flag" },
     help: `  --name <name>          so that you can say which one you mean
+  --label <name=value>   a label of your own. Can be given more than once
 ${NEW_BOX_HELP}
   --sleep <seconds>      sleep after this long without use, from 300
   --start <command>      runs each time the box starts, such as "npm start"
@@ -213,7 +301,7 @@ ${NEW_BOX_HELP}
       const { text, number, flag } = call;
       const limit = oneOf(given(call), "time-limit", "delete-after");
       const kooka = connect();
-      const box = await kooka.boxes.create({ ...(await newBox(kooka, call)), name: text.name, sleepAfterSeconds: number.sleep, startCommand: text.start, wakeOnVisit: flag.has("wake") || undefined, timeoutSeconds: limit ? number[limit] : undefined, onTimeout: limit === "delete-after" ? "delete" : undefined, spendLimit: number["spend-limit"], privatePreviews: flag.has("private") || undefined });
+      const box = await kooka.boxes.create({ ...(await newBox(kooka, call)), name: text.name, metadata: labelsOf(call), sleepAfterSeconds: number.sleep, startCommand: text.start, wakeOnVisit: flag.has("wake") || undefined, timeoutSeconds: limit ? number[limit] : undefined, onTimeout: limit === "delete-after" ? "delete" : undefined, spendLimit: number["spend-limit"], privatePreviews: flag.has("private") || undefined });
       for (const warning of box.warnings ?? []) say(warning);
       if (!flag.has("json")) say("Made " + titleOf(box) + ".");
       if (box.packages) {
@@ -251,17 +339,56 @@ ${NEW_BOX_HELP}
   },
   run: {
     use: "<box> [options] -- <command>", does: "Run a command in a box", words: [1, 1], command: true,
-    options: { timeout: "number", root: "flag", json: "flag" },
+    options: { background: "flag", cwd: "text", env: "each", timeout: "number", root: "flag", json: "flag" },
     help: `You see the output while it runs. The exit code is the command's own.
 Our own exit codes are 124 (it took too long), 125 (it couldn't be run) and 130 (you stopped it).
 
   kookabox run demo -- npm test
   kookabox run demo -- "cd app && ls | wc -l"      quotes, for more than one command
 
-  --timeout <seconds>    stop it after this long. Default and most: 900
+  --background           start it and return at once, such as a web server. Then see: ps, logs, kill
+  --cwd <folder>         the folder to run in. Default: /workspace
+  --env <NAME=value>     an environment variable, for this command only. With just NAME, it gets your own value
+  --timeout <seconds>    stop it after this long. Default and most: 900. With --background there is none, and the most is 86400
   --root                 run it as root
-  --json                 print exitCode, stdout and stderr as JSON, at the end`,
-    run: async (call) => runIn(await theBox(call.words[0]!), commandLine(call.command), call),
+  --json                 print exitCode, stdout and stderr as JSON, at the end. With --background: the program`,
+    run: async (call) => {
+      const box = await theBox(call.words[0]!), line = commandLine(call.command);
+      return call.flag.has("background") ? runInBackground(box, line, call) : runIn(box, line, call);
+    },
+  },
+  ps: {
+    use: "<box>", does: "List a box's background programs", words: [1, 1], options: { json: "flag" },
+    help: "Those that run, and the last ones that ended. Start one: kookabox run <box> --background -- <command>\n\n  --json                 print them as JSON",
+    run: async ({ words, flag }) => {
+      const box = await theBox(words[0]!), programs = await box.programs.list();
+      if (flag.has("json")) return json(programs);
+      if (programs.length === 0) return say("It has no background programs. Start one: kookabox run " + (box.name ?? box.id) + " --background -- <command>");
+      table(["ID", "STATUS", "STARTED", "COMMAND"], programs.map((p) => [p.id, p.status === "running" ? "running" : howItEnded(p), ago(p.startedAt), p.command.length > 60 ? p.command.slice(0, 59) + "…" : p.command]));
+    },
+  },
+  kill: {
+    use: "<box> <program>…", does: "Stop a background program, and all it started", words: [2, 51], options: { signal: "text" },
+    help: `A program is its id: kookabox ps <box>
+
+  --signal <name>        TERM asks it to end, and forces it after 10 seconds. INT is like Ctrl+C, and many
+                         programs ignore it. KILL ends it at once. Default: TERM`,
+    run: async ({ words: [word, ...ids], text, signal }) => {
+      const how = (text.signal ?? "TERM").toUpperCase().replace(/^SIG/, "");
+      if (how !== "TERM" && how !== "INT" && how !== "KILL") throw new UsageError("--signal is TERM, INT or KILL.");
+      const box = await theBox(word!);
+      for (const id of ids) {
+        const program = await box.programs.get(id, { signal });
+        if (program.status === "ended") {
+          say(id + " had ended already.");
+          continue;
+        }
+        const { status } = await program.stop(how, { signal });
+        // INT may be ignored, so there is nothing to wait for.
+        if (status === "running" && how !== "INT") await program.wait({ timeoutSeconds: 30, signal });
+        say(status === "running" && how === "INT" ? "Asked " + id + " to end. It may ignore that: see kookabox ps " + (box.name ?? box.id) : "Stopped " + id + ".");
+      }
+    },
   },
   shell: {
     use: "<box>", does: "Open a terminal in a box", words: [1, 1],
@@ -311,12 +438,23 @@ Files that are there already are replaced. Links that lead out of a folder aren'
     },
   },
   logs: {
-    use: "<box>", does: "Show the last output of a box's start command", words: [1, 1],
-    run: async ({ words }) => {
+    use: "<box> [<program>]", does: "Show the last output of a box's start command, or of a background program", words: [1, 2], options: { follow: "flag" },
+    help: `A program is its id: kookabox ps <box>
+
+  --follow               go on until the program ends. Ctrl+C leaves, and the program goes on.
+                         Not for the start command`,
+    run: async ({ words, flag, signal }) => {
+      if (!words[1] && flag.has("follow")) throw new UsageError("--follow is for a background program: kookabox logs <box> <program> --follow");
       const box = await theBox(words[0]!);
-      if (!box.startCommand) throw new Problem(titleOf(box) + " has no start command.");
+      if (words[1]) return showOutput(await box.programs.get(words[1], { signal }), flag.has("follow"), signal);
+      if (!box.startCommand) throw new Problem(titleOf(box) + " has no start command. For a background program, add its id: kookabox ps " + (box.name ?? box.id));
       await write(process.stdout, await box.startCommandOutput());
     },
+  },
+  restart: {
+    use: "<box>…", does: "Run a box's start command again, such as after you changed its code", words: [1, 50],
+    help: "Only the start command. Other programs in the box go on. A sleeping box wakes up.",
+    run: async ({ words }) => each(words, async (box) => (await box.restartStartCommand(), "Restarted the start command of")),
   },
   start: {
     use: "<box>…", does: "Start a stopped box", words: [1, 50],
@@ -391,16 +529,18 @@ Then: kookabox create --snapshot <id>
   },
   balance: {
     use: "", does: "Show how much credit you have", words: [0, 0], options: { json: "flag" },
+    help: "  --json                 print it as JSON",
     run: async ({ flag }) => {
       const balance = await connect().balance();
       if (flag.has("json")) return json(balance);
       if (balance.total === null) return out("Boxes are free for now.");
-      out(dollars(balance.total) + (balance.trial ? " (" + dollars(balance.trial) + " of it is trial credit)" : ""));
+      const parts = [balance.trial && dollars(balance.trial) + " of it is trial credit", balance.plan && dollars(balance.plan) + " is this month's credit from your plan"].filter(Boolean);
+      out(dollars(balance.total) + (parts.length ? " (" + parts.join(", ") + ")" : ""));
     },
   },
   try: {
     use: "[options] -- <command>", does: "Run a command on a copy of this folder, in a new box, then delete the box", words: [0, 0], command: true,
-    options: { ...NEW_BOX, timeout: "number", root: "flag", json: "flag", keep: "flag" },
+    options: { ...NEW_BOX, cwd: "text", env: "each", timeout: "number", root: "flag", json: "flag", keep: "flag" },
     help: `For code that you don't trust. It never runs on your computer, and nothing is copied back.
 These aren't copied: .git, node_modules, .venv, .env files, and files that usually hold keys.
 The code can use the internet, unless you say --no-internet or --allow.
@@ -409,6 +549,8 @@ The code can use the internet, unless you say --no-internet or --allow.
   kookabox try --no-internet -- python3 script.py
 
 ${NEW_BOX_HELP}
+  --cwd <folder>         the folder to run in. Default: /workspace, where the copy is
+  --env <NAME=value>     an environment variable, for this command only. With just NAME, it gets your own value
   --timeout <seconds>    stop it after this long. Default and most: 900
   --root                 run it as root
   --keep                 don't delete the box

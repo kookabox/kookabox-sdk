@@ -1,7 +1,7 @@
 import { UsageError } from "./ui.js";
 
-/** `flag` takes no value. A `list` can be given more than once, or with commas. */
-export type Kind = "flag" | "text" | "number" | "list";
+/** `flag` takes no value. A `list` can be given more than once, or with commas. `each` too, but a comma is part of its value. */
+export type Kind = "flag" | "text" | "number" | "list" | "each";
 export type Options = Record<string, Kind>;
 export type Values = { flag: Set<string>; text: Record<string, string>; number: Record<string, number>; list: Record<string, string[]> };
 
@@ -35,6 +35,7 @@ export function readArgs(args: string[], options: Options, commandAfter = Infini
     if (value === undefined) throw new UsageError("--" + name + " needs a value.");
     if (kind === "text") values.text[name] = value;
     if (kind === "list") (values.list[name] ??= []).push(...value.split(",").map((v) => v.trim()).filter(Boolean));
+    if (kind === "each") (values.list[name] ??= []).push(value);
     if (kind === "number") {
       if (!/^\d+(\.\d+)?$/.test(value)) throw new UsageError("--" + name + " needs a number, not \"" + value + "\".");
       values.number[name] = Number(value);
