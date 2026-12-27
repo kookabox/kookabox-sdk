@@ -1,11 +1,12 @@
-# KookaBox SDKs
+# KookaBox SDKs and command line tool
 
-Official SDKs for [KookaBox](https://kookabox.dev): isolated Linux boxes for AI agents and code.
+Official SDKs and the command line tool for [KookaBox](https://kookabox.dev): isolated Linux boxes for AI agents and code.
 
 | Language | Folder | Install |
 |---|---|---|
 | TypeScript and JavaScript | [typescript](typescript) | `npm install kookabox` |
 | Python | [python](python) | `pip install kookabox` |
+| Command line | [cli](cli) | `npm install --global kookabox-cli` |
 | LangChain Deep Agents | [langchain](langchain) | `pip install langchain-kookabox` |
 
 For any other language, use [the API](https://docs.kookabox.dev).
