@@ -1,6 +1,6 @@
 {
   "name": "kookabox-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "KookaBox in your terminal: isolated Linux boxes for AI agents and code.",
   "keywords": ["sandbox", "ai", "agents", "linux", "code-execution", "cli", "kookabox"],
   "homepage": "https://kookabox.dev",
@@ -15,11 +15,11 @@
     "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "tsx --test test/*.test.ts",
-    "test:live": "tsx --test test/live.e2e.ts",
+    "test:live": "tsx --test test/live*.e2e.ts",
     "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
-    "kookabox": "^0.2.3",
+    "kookabox": "^0.2.4",
     "tar": "^8.2.1"
   },
   "devDependencies": {

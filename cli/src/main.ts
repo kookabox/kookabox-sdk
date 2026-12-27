@@ -42,7 +42,7 @@ async function main([name, ...args]: string[]): Promise<number> {
   const [least, most] = command.words;
   if (call.words.length < least || call.words.length > most || (command.command && call.command.length === 0)) throw new UsageError("Use it like this: " + usage);
   // A shell passes these on to the box, and where we only ask something, leaving at once is right.
-  if (["run", "try", "cp", "create", "snapshot"].includes(name)) for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, stopNow);
+  if (["run", "try", "cp", "create", "snapshot", "logs", "kill"].includes(name)) for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, stopNow);
   return (await command.run({ ...call, signal: stop.signal })) ?? 0;
 }
 

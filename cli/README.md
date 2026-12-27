@@ -22,7 +22,7 @@ kookabox open demo 3000                 # its web app, in your browser
 kookabox stop demo                      # or start, or rm to delete it
 ```
 
-A box is its name or its id. `kookabox --help` lists all commands, and `kookabox run --help` explains one.
+A box is its name or its id. See [all commands](https://docs.kookabox.dev/start/command-line/commands) and their options, or use `kookabox --help` and `kookabox run --help`.
 
 ## Try code that you don't trust
 
@@ -39,9 +39,24 @@ The code can use the internet. To stop that, add `--no-internet`, or name the we
 ## Commands
 
 - **More than one word stays more than one argument.** For `&&`, `|` or `*`, put the whole command in quotes: `kookabox run demo -- "ls | wc -l"`.
-- **A command may take up to 15 minutes.** For something longer, use `kookabox shell`, or give the box a start command: `kookabox create --start "npm start"`. `kookabox logs demo` shows its output.
+- **It runs in `/workspace`.** `--cwd app` is for another folder.
+- **`--env PORT=3000`** gives it an environment variable, for this command only. `--env TOKEN` passes on your own value of `TOKEN`, so that it doesn't end up in your terminal's history.
+- **A command may take up to 15 minutes.** For something longer, leave it running in the background.
 - **Ctrl+C** stops the command in the box too.
 - **Git Bash on Windows** changes paths that start with `/`. Put the command in quotes, or `MSYS_NO_PATHCONV=1` before it.
+
+## Leave a program running
+
+A web server never finishes. Start it in the background, and you get your terminal back:
+
+```bash
+kookabox run demo --background --cwd app --env PORT=3000 -- npm start
+kookabox ps demo                        # its background programs, with their ids
+kookabox logs demo <program> --follow   # the output, until it ends. Ctrl+C leaves, and the program goes on
+kookabox kill demo <program>            # stop it
+```
+
+A box can run 8 programs at a time. They end when the box stops or falls asleep. If your app must come back by itself, use a start command: `kookabox set demo --start "npm start"`. `kookabox logs demo` shows its output, and `kookabox restart demo` runs it again after you changed the code.
 
 ## Change a box
 
@@ -53,7 +68,7 @@ kookabox set demo --secret OPENAI_API_KEY            # from an environment varia
 kookabox set demo --sleep off                        # take a setting away
 ```
 
-Only what you name changes. `create` takes the same settings, and `kookabox set --help` lists them all. `kookabox pause demo` freezes a box with its programs in memory, and `kookabox resume demo` goes on.
+Only what you name changes. `create` takes the same settings, and `kookabox set --help` lists them all. `kookabox show demo` shows how the box is set up, the names of its secrets and which websites it asked for but couldn't reach. `kookabox pause demo` freezes a box with its programs in memory, and `kookabox resume demo` goes on.
 
 ## Copy files
 
@@ -78,8 +93,9 @@ kookabox snapshots                      # list them, or: kookabox snapshots rm t
 ## Scripts, CI and coding agents
 
 - Set `KOOKABOX_API_KEY` instead of signing in.
-- `--json` prints JSON: with `ls`, `create`, `run`, `try`, `snapshot`, `snapshots`, `images` and `balance`.
-- `create` and `snapshot` print only the id when a program reads the output: `BOX=$(kookabox create)`.
+- `--json` prints JSON: with `ls`, `show`, `create`, `run`, `ps`, `try`, `snapshot`, `snapshots`, `images` and `balance`.
+- `create`, `snapshot` and `run --background` print only the id when a program reads the output: `BOX=$(kookabox create)`.
+- `create --label team=web` gives a box a label of your own. `ls --json` has it as `metadata`.
 - `rm` needs `--yes`.
 - To give a box a secret, set it as an environment variable and name it: `kookabox create --secret OPENAI_API_KEY`.
 
