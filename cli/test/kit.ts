@@ -27,6 +27,7 @@ export async function serve(answer: (call: Seen) => Answer | undefined = () => u
     if (path.endsWith("/exec")) return JSON.parse(String(body)).stream ? live(0, "ok\n") : { json: { exit_code: 0, stdout: "nothing\n", stderr: "", timed_out: false } };
     if (path.endsWith("/files")) return method === "GET" ? { body: "from the box" } : { json: { path: query.get("path"), size: body.length, entries: 1 } };
     if (method === "GET" && path === "/v1/boxes") return listOf(boxOf());
+    if (path === "/v1/account") return { json: { object: "account", id: "user_1", team: null, role: "admin" } };
     if (path === "/v1/balance") return { json: { object: "balance", currency: "aud", total: null, trial: null, paid: null } };
     if (method === "DELETE") return { json: { deleted: true } };
     return { json: boxOf() };

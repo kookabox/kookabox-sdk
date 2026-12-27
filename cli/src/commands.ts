@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { parse, posix, resolve, sep } from "node:path";
 import { KookaBoxError, type Box, type CommandResult, type CreateBoxOptions, type KookaBox, type NetworkOptions, type Program, type Snapshot } from "kookabox";
-import { connect, forgetKey, keysPage, keyFile, saveKey } from "./account.js";
+import { type Account, accountOf, connect, forgetKey, keyFile, keysHere, keysPage, accountName, saveKey, theCurrentKey, theKey } from "./account.js";
 import { commandLine, type Options, type Values } from "./args.js";
 import { downloadFile, downloadFolder, filesIn, isFolderName, kindHere, kindInBox, nameOf, placeOf, uploadFile, uploadFolder, type Copied } from "./copy.js";
 import { shell } from "./shell.js";
@@ -242,7 +242,10 @@ export const commands: Record<string, Command> = {
   login: {
     use: "", does: "Sign in on this computer, once", words: [0, 0],
     help: `Opens the page where you make an API key, and asks you to paste it. The key is kept in a file that only you can read.
-In a script or CI, set the environment variable KOOKABOX_API_KEY instead.`,
+In a script or CI, set the environment variable KOOKABOX_API_KEY instead.
+
+A key belongs to one team: the one that was open when it was made. If you are in more than one, sign in once for each,
+and switch with: kookabox account <team>`,
     run: async () => {
       if (process.stdin.isTTY) {
         say("Make a key on this page, copy it, and paste it here: " + keysPage());
@@ -250,14 +253,23 @@ In a script or CI, set the environment variable KOOKABOX_API_KEY instead.`,
       }
       const key = await readSecret("API key (it isn't shown): ");
       if (!/^\S+$/.test(key)) throw new Problem("That isn't an API key. Nothing was saved.");
+      let account: Account | null;
       try {
-        await connect(key).balance();
+        account = await accountOf(key);
+        // An older API doesn't have that question.
+        if (!account) await connect(key).balance();
       } catch (err) {
         if (err instanceof KookaBoxError && err.code === "unauthorized") throw new Problem("KookaBox doesn't know this key. Nothing was saved.");
         throw err;
       }
-      saveKey(key);
-      say("You're signed in. The key is in " + keyFile());
+      // A key saved by an older version doesn't say whose it is. Without this, a second team's key would replace it.
+      const before = theCurrentKey();
+      if (account && before && before !== key) {
+        const old = await accountOf(before).catch(() => null);
+        if (old) saveKey(before, old.id);
+      }
+      saveKey(key, account?.id);
+      say("You're signed in" + (account?.team ? " to " + account.team : "") + ". The key is in " + keyFile());
       if (process.env.KOOKABOX_API_KEY) say("KOOKABOX_API_KEY is set too, and that one is used first.");
     },
   },
@@ -265,7 +277,39 @@ In a script or CI, set the environment variable KOOKABOX_API_KEY instead.`,
     use: "", does: "Remove the key from this computer", words: [0, 0],
     run: async () => {
       say(forgetKey() ? "The key is removed from this computer. It still works: delete it on " + keysPage() : "There was no key on this computer.");
+      if (keysHere().length > 0) say("Keys for other teams are still here. See them: kookabox account");
       if (process.env.KOOKABOX_API_KEY) say("KOOKABOX_API_KEY is still set.");
+    },
+  },
+  account: {
+    use: "[team]", does: "See which team you're in, or switch to another", words: [0, 1],
+    help: "Without a name it lists the teams you signed in to on this computer. To add one: kookabox login",
+    run: async ({ words: [to] }) => {
+      if (process.env.KOOKABOX_API_KEY) {
+        if (to !== undefined) throw new Problem("KOOKABOX_API_KEY is set, and it decides which account is used. Remove it to switch.");
+        const account = await accountOf(theKey());
+        return out(account ? accountName(account) + ", from KOOKABOX_API_KEY" : "KOOKABOX_API_KEY is used");
+      }
+      const current = theCurrentKey(), keys = keysHere();
+      if (keys.length === 0) theKey(); // says how to sign in
+      const all = await Promise.all(
+        keys.map(async (key) => {
+          try {
+            const account = await accountOf(key);
+            return { key, account, name: account ? accountName(account) : "your account", note: account?.team ? account.role : "" };
+          } catch (err) {
+            // A deleted key, or a team they are no longer in. The others still work.
+            if (err instanceof KookaBoxError && (err.status === 401 || err.status === 403)) return { key, account: null, name: "-", note: err.message };
+            throw err;
+          }
+        }),
+      );
+      if (to === undefined) return table(["", "ACCOUNT", ""], all.map(({ key, name, note }) => [key === current ? "*" : "", name, note]));
+      const found = all.filter(({ account, name }) => account && (name.toLowerCase() === to.toLowerCase() || account.id === to));
+      if (found.length === 0) throw new Problem("You aren't signed in to " + to + " on this computer. See your teams: kookabox account");
+      if (found.length > 1) throw new Problem("More than one team has this name. Use its id: " + found.map(({ account }) => account!.id).join(", "));
+      saveKey(found[0]!.key, found[0]!.account!.id);
+      say("You're in " + found[0]!.name + " now.");
     },
   },
   ls: {

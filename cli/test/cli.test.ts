@@ -55,7 +55,7 @@ describe("signing in", { concurrency: 4 }, () => {
     const login = await kookabox(["login"], { url: api.url, home, key: null, input: KEY + "\n" });
     assert.equal(login.code, 0, login.stderr);
     assert.doesNotMatch(login.stdout + login.stderr, new RegExp(KEY));
-    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { [api.url]: KEY });
+    assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), { [api.url]: KEY, [api.url + "#user_1"]: KEY });
     assert.deepEqual(readdirSync(join(home, ".kookabox")), ["keys.json"]);
     if (!windows) assert.deepEqual([statSync(file).mode & 0o777, statSync(join(home, ".kookabox")).mode & 0o777], [0o600, 0o700]);
 
@@ -68,6 +68,52 @@ describe("signing in", { concurrency: 4 }, () => {
 
     assert.match((await kookabox(["logout"], { url: api.url, home, key: null })).stderr, /delete it on/);
     assert.equal(existsSync(file), false);
+  });
+
+  it("keeps a key for each team, and switches between them", async () => {
+    const teams: Record<string, object> = { one: { id: "user_1", team: null, role: "admin" }, two: { id: "user_2", team: "Wattle Salon", role: "member" }, three: { id: "user_3", team: "Gum Tree", role: "admin" } };
+    let gone = "";
+    const api = await serve(({ path, headers }) => {
+      const key = String(headers.authorization).slice("Bearer kb_live_".length);
+      if (key === gone) return problem(403, "not_in_account", "You are no longer in this team.");
+      return path === "/v1/account" ? { json: { object: "account", ...teams[key] } } : undefined;
+    });
+    const home = folder(), file = join(home, ".kookabox", "keys.json");
+    const run = (args: string[], input?: string) => kookabox(args, { url: api.url, home, key: null, input });
+    const inUse = async () => (await run(["ls"]), api.seen.at(-1)!.headers.authorization);
+
+    // From a version before teams: the key alone.
+    mkdirSync(join(home, ".kookabox"));
+    writeFileSync(file, JSON.stringify({ [api.url]: "kb_live_one" }));
+    assert.match((await run(["login"], "kb_live_two")).stderr, /signed in to Wattle Salon/);
+    await run(["login"], "kb_live_three");
+    const list = await run(["account"]);
+    assert.match(list.stdout, /\* +Gum Tree +admin/);
+    assert.match(list.stdout, /\n +your own account/);
+    assert.match(list.stdout, /\n +Wattle Salon +member/);
+    assert.doesNotMatch(list.stdout + list.stderr, /kb_live/);
+
+    assert.match((await run(["account", "wattle salon"])).stderr, /in Wattle Salon now/);
+    assert.equal(await inUse(), "Bearer kb_live_two");
+    assert.match((await run(["account", "Nobody"])).stderr, /aren't signed in to Nobody/);
+    assert.equal((await run(["account", "your own account"])).code, 0);
+    assert.equal(await inUse(), "Bearer kb_live_one");
+
+    gone = "two";
+    const after = await run(["account"]);
+    assert.equal(after.code, 0, after.stderr);
+    assert.match(after.stdout, /no longer in this team/);
+    assert.match((await run(["logout"])).stderr, /other teams are still here/);
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, "utf8"))).sort(), [api.url + "#user_2", api.url + "#user_3"]);
+    assert.match((await run(["ls"])).stderr, /aren't signed in/);
+    assert.equal((await run(["account", "Gum Tree"])).code, 0);
+    assert.equal(await inUse(), "Bearer kb_live_three");
+  });
+
+  it("works with an API from before teams", async () => {
+    const api = await serve(({ path }) => (path === "/v1/account" ? problem(404, "not_found") : undefined)), home = folder();
+    assert.equal((await kookabox(["login"], { url: api.url, home, key: null, input: KEY })).code, 0);
+    assert.match((await kookabox(["account"], { url: api.url, home, key: null })).stdout, /\* +your account/);
   });
 
   it("doesn't keep a wrong key", async () => {

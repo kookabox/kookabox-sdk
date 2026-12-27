@@ -40,13 +40,44 @@ function writeKeys(keys: Record<string, string>): void {
   renameSync(fresh, keyFile());
 }
 
-export const saveKey = (key: string): void => writeKeys({ ...savedKeys(), [apiUrl()]: key });
+/** Someone can be in several teams, with a key for each. The one in use is under the API's address, as in older versions, and each account's also under address#account. */
+const named = (account: string) => apiUrl() + "#" + account;
 
+export function saveKey(key: string, account?: string): void {
+  writeKeys({ ...savedKeys(), [apiUrl()]: key, ...(account ? { [named(account)]: key } : {}) });
+}
+
+/** The keys for this address, the one in use first. */
+export function keysHere(): string[] {
+  const keys = savedKeys(), current = keys[apiUrl()];
+  return [...new Set([...(current ? [current] : []), ...Object.entries(keys).filter(([name]) => name.startsWith(named(""))).map(([, key]) => key)])];
+}
+
+/** Forgets the key in use. The keys of other accounts stay. */
 export function forgetKey(): boolean {
-  const { [apiUrl()]: old, ...rest } = savedKeys();
-  if (old !== undefined) writeKeys(rest);
+  const keys = savedKeys(), old = keys[apiUrl()];
+  if (old !== undefined) writeKeys(Object.fromEntries(Object.entries(keys).filter(([name, key]) => !(key === old && (name === apiUrl() || name.startsWith(named("")))))));
   return old !== undefined;
 }
+
+export type Account = { id: string; team: string | null; role: "admin" | "member" };
+export const accountName = ({ team }: Account): string => team ?? "your own account";
+
+/** Which account a key is for. Null: this API can't say yet. */
+export async function accountOf(key: string): Promise<Account | null> {
+  let res: Response, answer: Partial<Account> & { error?: { code: string; message: string } };
+  try {
+    res = await fetchAs(apiUrl() + "/v1/account", { redirect: "error", headers: { authorization: "Bearer " + key }, signal: AbortSignal.timeout(30_000) });
+    answer = (await res.json()) as typeof answer;
+  } catch (cause) {
+    throw new KookaBoxError("connection_failed", "KookaBox couldn't be reached.", undefined, { cause });
+  }
+  if (res.status === 404) return null;
+  if (!res.ok || !answer.id) throw new KookaBoxError(answer.error?.code ?? "http_" + res.status, answer.error?.message ?? "KookaBox answered with status " + res.status + ".", res.status);
+  return { id: answer.id, team: answer.team ?? null, role: answer.role === "member" ? "member" : "admin" };
+}
+
+export const theCurrentKey = (): string | undefined => savedKeys()[apiUrl()];
 
 export function theKey(): string {
   const key = process.env.KOOKABOX_API_KEY?.trim() || savedKeys()[apiUrl()];
@@ -54,20 +85,20 @@ export function theKey(): string {
   return key;
 }
 
-const named: typeof fetch = (input, init) => {
+const fetchAs: typeof fetch = (input, init) => {
   const headers = new Headers(init?.headers);
   headers.set("user-agent", "kookabox-cli/" + VERSION + " " + (headers.get("user-agent") ?? ""));
   return fetch(input, { ...init, headers });
 };
 
-export const connect = (apiKey = theKey()): KookaBox => new KookaBox({ apiKey, baseUrl: apiUrl(), fetch: named });
+export const connect = (apiKey = theKey()): KookaBox => new KookaBox({ apiKey, baseUrl: apiUrl(), fetch: fetchAs });
 
 /** A one-time address for the box's terminal. Only the dashboard and this tool use it, so the SDK doesn't have it. */
 export async function shellAddress(boxId: string): Promise<string> {
   const path = "/v1/boxes/" + encodeURIComponent(boxId) + "/shell";
   let res: Response, answer: { ticket?: string; error?: { code: string; message: string } };
   try {
-    res = await named(apiUrl() + path + "/tickets", { method: "POST", redirect: "error", headers: { authorization: "Bearer " + theKey() }, signal: AbortSignal.timeout(120_000) });
+    res = await fetchAs(apiUrl() + path + "/tickets", { method: "POST", redirect: "error", headers: { authorization: "Bearer " + theKey() }, signal: AbortSignal.timeout(120_000) });
     answer = (await res.json()) as typeof answer;
   } catch (cause) {
     throw new KookaBoxError("connection_failed", "KookaBox couldn't be reached.", undefined, { cause });

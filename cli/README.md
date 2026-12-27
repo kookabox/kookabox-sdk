@@ -13,6 +13,8 @@ kookabox login
 
 It needs Node.js 22 or newer. `login` opens the page where you make an API key, and asks you to paste it. The key is kept in a file in your home folder, `.kookabox/keys.json`. `kookabox logout` removes it.
 
+In more than one team? A key belongs to one of them. Run `kookabox login` once for each, then `kookabox account` lists them and `kookabox account "Wattle Salon"` switches.
+
 ```bash
 kookabox create --name demo             # a new box
 kookabox run demo -- npm test           # a command, with live output and its exit code
