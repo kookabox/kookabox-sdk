@@ -50,6 +50,10 @@ def sample(schema: Any) -> Any:
     return {"string": "text", "boolean": True}.get(kind, 1)
 
 
+# Live output, for a command and for a program. Written here, because the openapi.json that the docs publish leaves it out.
+LIVE = '{"type":"ping"}\n{"type":"stdout","data":"ready\\n","cursor":"6"}\n{"type":"end","exit_code":0,"ended_by":"itself"}\n'
+
+
 def _in_base64(lines: str) -> str:
     """Live output as the SDK asks for it."""
     all = [json.loads(line) for line in lines.splitlines()]
@@ -157,13 +161,12 @@ class FakeApi:
                 for path, method, op in operations:
                     if method == self.command and re.fullmatch(re.sub(r"\{\w+\}", "[^/]+", path), url.path):
                         api.operations.add(op["operationId"])
+                        if op["operationId"] == "programs_output" or (op["operationId"] == "boxes_exec" and b'"stream": true' in api.seen[-1].body):
+                            return self.reply(200, _in_base64(LIVE))
                         content = next(r for status, r in op["responses"].items() if int(status) < 300).get("content")
                         if content is None:
                             self.send_response(204)
                             return self.end_headers()
-                        live = content.get("application/x-ndjson")
-                        if live and ("application/json" not in content or b'"stream": true' in api.seen[-1].body):
-                            return self.reply(200, _in_base64(live["examples"]["Example"]["value"]))
                         if "application/json" not in content:
                             return self.reply(200, "file text")
                         return self.reply(200, json.dumps(sample(content["application/json"]["schema"])))
