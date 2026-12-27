@@ -26,6 +26,21 @@ describe("the real API", () => {
     assert.equal((await works("run", name, "--", "head -c 9000000 /dev/zero | tr '\\0' a")).stdout.length, 9_000_000);
   });
 
+  it("changes, pauses and resumes a box", async () => {
+    await works("set", name, "--no-internet", "--start", "sleep 1000", "--sleep", "600", "--wake", "--time-limit", "3600", "--private");
+    assert.equal((await works("run", name, "curl -s -m 5 -o /dev/null -w '%{http_code}' https://example.com || true")).stdout, "000");
+    const box = JSON.parse((await works("ls", "--json")).stdout).find((b: { name: string }) => b.name === name);
+    assert.deepEqual([box.network.mode, box.startCommand.command, box.sleepAfterSeconds, box.wakeOnVisit, box.timeoutSeconds, box.onTimeout, box.privatePreviews], ["none", "sleep 1000", 600, true, 3600, "stop", true]);
+    assert.match((await works("open", name, "3000", "--print")).stdout, /\?kookabox_key=/);
+    await works("set", name, "--internet", "--no-wake", "--start", "off", "--time-limit", "off", "--public");
+    assert.equal((await works("run", name, "curl -s -m 9 -o /dev/null -w '%{http_code}' https://example.com")).stdout, "200");
+    await works("pause", name);
+    assert.match((await works("ls")).stdout, new RegExp(name + " .*paused"));
+    await works("resume", name);
+    assert.match((await works("images")).stdout, /^base /m);
+    await works("balance");
+  });
+
   it("copies a folder there and back", async () => {
     mkdirSync(join(here, "app", "sub"), { recursive: true });
     writeFileSync(join(here, "app", "sub", "h\u00e9 llo.txt"), "hi\n");

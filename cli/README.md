@@ -43,6 +43,18 @@ The code can use the internet. To stop that, add `--no-internet`, or name the we
 - **Ctrl+C** stops the command in the box too.
 - **Git Bash on Windows** changes paths that start with `/`. Put the command in quotes, or `MSYS_NO_PATHCONV=1` before it.
 
+## Change a box
+
+```bash
+kookabox set demo --sleep 600 --start "npm start"    # sleep when nobody uses it, and what runs at each start
+kookabox set demo --no-internet                      # or --allow api.example.com, or --internet
+kookabox set demo --private                          # only people with the full link can open its web apps
+kookabox set demo --secret OPENAI_API_KEY            # from an environment variable of yours
+kookabox set demo --sleep off                        # take a setting away
+```
+
+Only what you name changes. `create` takes the same settings, and `kookabox set --help` lists them all. `kookabox pause demo` freezes a box with its programs in memory, and `kookabox resume demo` goes on.
+
 ## Copy files
 
 A place in a box is its name, `:` and a path. A path that doesn't start with `/` is under `/workspace`.
@@ -66,7 +78,7 @@ kookabox snapshots                      # list them, or: kookabox snapshots rm t
 ## Scripts, CI and coding agents
 
 - Set `KOOKABOX_API_KEY` instead of signing in.
-- `--json` prints JSON: with `ls`, `create`, `run`, `try`, `snapshot` and `snapshots`.
+- `--json` prints JSON: with `ls`, `create`, `run`, `try`, `snapshot`, `snapshots`, `images` and `balance`.
 - `create` and `snapshot` print only the id when a program reads the output: `BOX=$(kookabox create)`.
 - `rm` needs `--yes`.
 - To give a box a secret, set it as an environment variable and name it: `kookabox create --secret OPENAI_API_KEY`.

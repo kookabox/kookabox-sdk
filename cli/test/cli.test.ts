@@ -110,15 +110,52 @@ describe("boxes", { concurrency: 4 }, () => {
 
   it("makes one, with all it can have", async () => {
     const api = await serve();
-    const made = await kookabox(["create", "--name", "demo", "--image", "base", "--cpu", "0.5", "--memory", "512", "--disk", "2048", "--npm", "a,b", "--pip", "c", "--sleep", "600", "--start", "npm start", "--allow", "packages,x.com", "--private", "--secret", "MY_SECRET"], { url: api.url, env: { MY_SECRET: "s3cret" } });
+    const made = await kookabox(["create", "--name", "demo", "--image", "base", "--cpu", "0.5", "--memory", "512", "--disk", "2048", "--npm", "a,b", "--pip", "c", "--sleep", "600", "--start", "npm start", "--allow", "packages,x.com", "--private", "--secret", "MY_SECRET", "--wake", "--delete-after", "3600", "--spend-limit", "5"], { url: api.url, env: { MY_SECRET: "s3cret" } });
     assert.deepEqual([made.code, made.stdout], [0, "0123456789ab\n"], made.stderr);
     assert.deepEqual(sent(api, "POST /v1/boxes"), {
       name: "demo", image: "base", resources: { cpu: 0.5, memory_mb: 512, disk_mb: 2048 }, packages: { npm: ["a", "b"], pip: ["c"] }, sleep_after_seconds: 600, start_command: "npm start",
-      network: { mode: "list", allow: ["packages", "x.com"] }, private_previews: true, secrets: { MY_SECRET: "s3cret" },
+      network: { mode: "list", allow: ["packages", "x.com"] }, private_previews: true, secrets: { MY_SECRET: "s3cret" }, wake_on_visit: true, timeout_seconds: 3600, on_timeout: "delete", spend_limit: 5,
     });
     const [missing, typed, both] = await Promise.all([["--secret", "NOT_SET"], ["--secret", "A=b"], ["--allow", "a.com", "--no-internet"]].map((a) => kookabox(["create", ...a], { url: api.url })));
     assert.deepEqual([missing!.code, typed!.code, both!.code], [2, 2, 2]);
     assert.match(typed!.stderr, /history/);
+  });
+
+  it("changes one, only what is named", async () => {
+    const api = await serve(({ method, path }) => (method + path === "GET/v1/boxes" ? listOf(boxOf({ sleep_after_seconds: null })) : undefined));
+    const set = async (...args: string[]) => {
+      const from = api.seen.length, { code, stderr } = await kookabox(["set", "demo", ...args], { url: api.url, env: { TOKEN: "s3cret" } });
+      assert.doesNotMatch(stderr, /s3cret/);
+      return [code, ...api.seen.slice(from).filter((s) => s.method !== "GET").map((s) => s.method + " " + s.path.replace("/v1/boxes/0123456789ab", "") + (s.body.length ? " " + s.body : ""))];
+    };
+    assert.deepEqual(await set("--wake", "--sleep", "600", "--start", "npm start"), [0, 'POST /start-command {"command":"npm start"}', 'POST /sleep {"sleep_after_seconds":600,"wake_on_visit":true}']);
+    assert.deepEqual(await set("--sleep", "600"), [0, 'POST /sleep {"sleep_after_seconds":600}']);
+    assert.deepEqual(await set("--start", "off", "--sleep", "off", "--time-limit", "off", "--spend-limit", "off"), [0, "DELETE /sleep", "DELETE /start-command", "DELETE /timeout", "DELETE /spend-limit"]);
+    assert.deepEqual(await set("--delete-after", "3600", "--spend-limit", "2.5", "--allow", "a.com,packages"), [0, 'POST /timeout {"timeout_seconds":3600,"on_timeout":"delete"}', 'POST /spend-limit {"spend_limit":2.5}', 'POST /network {"mode":"list","allow":["a.com","packages"]}']);
+    assert.deepEqual(await set("--time-limit", "60", "--internet", "--public"), [0, 'POST /timeout {"timeout_seconds":60,"on_timeout":"stop"}', 'POST /network {"mode":"open"}', 'POST /preview-access {"private":false}']);
+    assert.deepEqual(await set("--new-link", "--no-internet", "--remove-secret", "OLD"), [0, 'POST /network {"mode":"none"}', 'POST /preview-access {"new_key":true}', "DELETE /secrets/OLD"]);
+    for (const wrong of [[], ["--sleep", "x"], ["--wake"], ["--private", "--public"], ["--internet", "--no-internet"], ["--time-limit", "60", "--delete-after", "60"], ["--secret", "NOT_SET", "--sleep", "600"]]) assert.deepEqual(await set(...wrong), [2], wrong.join(" "));
+  });
+
+  it("sets secrets without showing them, and says what was done before an error", async () => {
+    const api = await serve(({ path, method }) => (path.endsWith("/secrets") && method === "POST" ? { json: { object: "list", data: [{ name: "TOKEN", updated_at: 1 }] } } : path.endsWith("/network") ? problem(409, "box_not_running", "Start it first.") : undefined));
+    const ok = await kookabox(["set", "demo", "--secret", "TOKEN"], { url: api.url, env: { TOKEN: "s3cret" } });
+    assert.deepEqual([ok.code, sent(api, "POST /v1/boxes/0123456789ab/secrets")], [0, { secrets: { TOKEN: "s3cret" } }]);
+    assert.doesNotMatch(ok.stdout + ok.stderr, /s3cret/);
+    const half = await kookabox(["set", "demo", "--spend-limit", "5", "--no-internet"], { url: api.url });
+    assert.equal(half.code, 1);
+    assert.match(half.stderr, /at most A\$5 .*\nStart it first\. \(box_not_running\)/);
+  });
+
+  it("pauses and resumes, and shows images and the balance", async () => {
+    const paid = await serve(({ path }) => (path === "/v1/balance" ? { json: { object: "balance", currency: "aud", total: 12.5, trial: 10, paid: 2.5 } } : path === "/v1/images" ? { json: { object: "list", data: [{ name: "browser", object: "image", title: "Browser", description: "d", publisher: "KookaBox", version: "1", size_mb: 900, tools: [], versions: [] }] } } : undefined));
+    const free = await serve();
+    const [pause, resume, images, some, none] = await Promise.all([kookabox(["pause", "demo"], { url: paid.url }), kookabox(["resume", "demo"], { url: paid.url }), kookabox(["images"], { url: paid.url }), kookabox(["balance"], { url: paid.url }), kookabox(["balance"], { url: free.url })]);
+    assert.deepEqual([pause.code, resume.code], [0, 0]);
+    assert.deepEqual(paid.calls().filter((c) => c.startsWith("POST")).sort(), ["POST /v1/boxes/0123456789ab/pause", "POST /v1/boxes/0123456789ab/resume"]);
+    assert.match(images.stdout, /browser +900 MB +Browser/);
+    assert.equal(some.stdout, "A$12.50 (A$10.00 of it is trial credit)\n");
+    assert.equal(none.stdout, "Boxes are free for now.\n");
   });
 
   it("deletes only after a yes", async () => {
