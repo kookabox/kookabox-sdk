@@ -333,7 +333,8 @@ and switch with: kookabox account <team>`,
     help: `  --name <name>          so that you can say which one you mean
   --label <name=value>   a label of your own. Can be given more than once
 ${NEW_BOX_HELP}
-  --sleep <seconds>      sleep after this long without use, from 300
+  --sleep <seconds>      sleep after this long without use, from 60, or from 300 with --wake.
+                         0 is never. Without it, most new boxes sleep after 900
   --start <command>      runs each time the box starts, such as "npm start"
   --wake                 a visitor of a preview link can wake it. Needs --sleep and --start
   --time-limit <seconds> stop it after this long, whatever it is doing
@@ -366,7 +367,7 @@ ${NEW_BOX_HELP}
     },
     help: `Only what you name changes. For the first four, "off" takes the setting away.
 
-  --sleep <seconds>      sleep after this long without use
+  --sleep <seconds>      sleep after this long without use, from 60, or from 300 if a visitor can wake it
   --start <command>      runs each time the box starts, such as "npm start"
   --time-limit <seconds> stop it this long from now, whatever it is doing
   --spend-limit <A$>     the most it may cost in its whole life

@@ -113,7 +113,7 @@ export class Box {
     return this.#update("DELETE", "/timeout", undefined, options);
   }
 
-  /** Puts the box to sleep after this long without use. `wakeOnVisit` gives visitors of a preview link a Start button, and needs a start command. */
+  /** Puts the box to sleep after this long without use, from 60 seconds, or from 300 while visitors can wake it. `wakeOnVisit` gives visitors of a preview link a Start button, and needs a start command. */
   setSleep(sleepAfterSeconds: number, { wakeOnVisit, ...options }: { wakeOnVisit?: boolean } & CallOptions = {}): Promise<this> {
     return this.#update("POST", "/sleep", { sleep_after_seconds: sleepAfterSeconds, wake_on_visit: wakeOnVisit }, options);
   }

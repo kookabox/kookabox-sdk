@@ -68,6 +68,7 @@ kookabox set demo --no-internet                      # or --allow api.example.co
 kookabox set demo --private                          # only people with the full link can open its web apps
 kookabox set demo --secret OPENAI_API_KEY            # from an environment variable of yours
 kookabox set demo --sleep off                        # take a setting away
+kookabox set demo --sleep 60                         # for separate commands: little to pay while it waits
 ```
 
 Only what you name changes. `create` takes the same settings, and `kookabox set --help` lists them all. `kookabox show demo` shows how the box is set up, the names of its secrets and which websites it asked for but couldn't reach. `kookabox pause demo` freezes a box with its programs in memory, and `kookabox resume demo` goes on.

@@ -77,7 +77,9 @@ class AsyncBoxes:
         cpu: vCPUs.
         timeout_seconds: end the box after this long, whatever it is doing.
         on_timeout: what happens then. `stop` keeps the files. Default: `stop`.
-        sleep_after_seconds: put the box to sleep after this long without use. Its files are kept, its programs end.
+        sleep_after_seconds: put the box to sleep after this long without use, from 60, or from 300 with `wake_on_visit`. Its files are
+            kept, its programs end. A program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep
+            after 900, but not on a monthly plan.
         start_command: runs each time the box starts, such as `npm start`.
         wake_on_visit: let visitors of a preview link wake the box with a Start button. Needs `sleep_after_seconds` and `start_command`.
         private_previews: make the preview links private from the start: only people with the full link from `box.preview_url()` can open them.

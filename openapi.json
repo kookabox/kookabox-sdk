@@ -10476,7 +10476,7 @@
                 "maximum": 8192
               },
               "disk_mb": {
-                "description": "Disk in MB. Default 1024. If the limit can't be applied, the box is still created and `warnings` says so.",
+                "description": "Disk in MB. Default 1024. The preview allows up to 5120, and the plans up to 20480. If the limit can't be applied, the box is still created and `warnings` says so.",
                 "type": "integer",
                 "minimum": 512,
                 "maximum": 102400
@@ -10484,7 +10484,7 @@
             }
           },
           "timeout_seconds": {
-            "description": "Optional. End the box after this many seconds, at least 60, whatever it is doing. Starting or resuming it gives it the full time again. Without it, the box runs until you stop it.",
+            "description": "Optional. End the box after this many seconds, at least 60, whatever it is doing. Starting or resuming it gives it the full time again. Without it, the box runs until you stop it or it falls asleep.",
             "type": "integer",
             "minimum": 60,
             "maximum": 31536000
@@ -10498,7 +10498,7 @@
             ]
           },
           "sleep_after_seconds": {
-            "description": "Optional. Put the box to sleep after this many seconds without use, from 300 to 86400. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot, doesn't count as use. `0` is never, for a box from a snapshot that has a time.",
+            "description": "Optional. Put the box to sleep after this many seconds without use, from 60 to 86400, or from 300 with `wake_on_visit`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot or a script that waits for an AI's answer, doesn't count as use. `0` is never. Without it, a new box sleeps after 900 seconds in the free preview, with trial credit and with pay as you go. On the last two, a box with a `start_command` or from a snapshot doesn't.",
             "type": "integer",
             "minimum": 0,
             "maximum": 86400
@@ -11057,9 +11057,9 @@
         "properties": {
           "sleep_after_seconds": {
             "type": "integer",
-            "minimum": 300,
+            "minimum": 60,
             "maximum": 86400,
-            "description": "Put the box to sleep after this many seconds without use, from 300 to 86400."
+            "description": "Put the box to sleep after this many seconds without use, from 60 to 86400, or from 300 while visitors can wake it."
           },
           "wake_on_visit": {
             "description": "Let visitors wake the box with a Start button while it sleeps. Needs a start command. Then only visits from a browser count as use, so an API that only programs call can fall asleep between requests. Without it, this stays as it was.",
