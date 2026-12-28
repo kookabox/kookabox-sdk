@@ -77,6 +77,18 @@ class SnapshotPackages:
     pip: list[str]
 
 
+@dataclass(frozen=True)
+class Creator:
+    """Someone in your team."""
+
+    id: str
+    name: str | None
+    self: bool
+    """Whether it was you: whoever made this API key."""
+    left: bool
+    """Whether they have left the team since."""
+
+
 class SnapshotData:
     """A snapshot's details as they were at the last call. `refresh()` reads them again."""
 
@@ -101,6 +113,8 @@ class SnapshotData:
     secret_names: list[str]
     """The secrets that the box had. Only their names: a new box needs the values again."""
     created_at: int
+    created_by: Creator | None
+    """Who made the snapshot. Only in a team, and only for its admins. None otherwise."""
 
 
 class BoxData:
@@ -140,6 +154,8 @@ class BoxData:
     """The secret in a private link. Treat it like a password. None when anyone with a link can open it."""
     network: BoxNetwork | None
     """Which websites the box can reach. None while we can't reach its server."""
+    created_by: Creator | None
+    """Who made the box. Only in a team, and only for its admins. None otherwise."""
     warnings: list[str] | None
     """Set when part of a request couldn't be applied."""
 

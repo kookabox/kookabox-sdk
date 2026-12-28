@@ -23,6 +23,16 @@ export interface NetworkOptions {
   allow?: string[];
 }
 
+/** Someone in your team. */
+export interface Creator {
+  id: string;
+  name: string | null;
+  /** Whether it was you: whoever made this API key. */
+  self: boolean;
+  /** Whether they have left the team since. */
+  left: boolean;
+}
+
 export interface BoxData {
   id: string;
   /** `paused` keeps programs frozen in memory. `stopped` and `sleeping` end them and keep the files. */
@@ -65,6 +75,8 @@ export interface BoxData {
   previewKey: string | null;
   /** Which websites the box can reach. `null` while we can't reach its server. */
   network: BoxNetwork | null;
+  /** Who made the box. Only in a team, and only for its admins. */
+  createdBy?: Creator;
   /** Present when part of a request couldn't be applied. */
   warnings?: string[];
 }
@@ -132,6 +144,8 @@ export interface SnapshotData {
   /** The secrets that the box had. Only their names: a new box needs the values again. */
   secretNames: string[];
   createdAt: number;
+  /** Who made the snapshot. Only in a team, and only for its admins. */
+  createdBy?: Creator;
 }
 
 export interface RunOptions {

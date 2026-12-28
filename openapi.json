@@ -9681,6 +9681,35 @@
             ],
             "description": "Which sites the box can connect to. `null` while we can't reach its server."
           },
+          "created_by": {
+            "description": "Who made the box. Only in a team, and only for its admins: a member's list has their own.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "self": {
+                "type": "boolean",
+                "description": "Whether it was you: whoever made this API key."
+              },
+              "left": {
+                "type": "boolean",
+                "description": "Whether they have left the team since."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "self",
+              "left"
+            ]
+          },
           "warnings": {
             "description": "Present when part of the request couldn't be applied.",
             "type": "array",
@@ -10041,6 +10070,35 @@
                     }
                   ],
                   "description": "Which sites the box can connect to. `null` while we can't reach its server."
+                },
+                "created_by": {
+                  "description": "Who made the box. Only in a team, and only for its admins: a member's list has their own.",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "self": {
+                      "type": "boolean",
+                      "description": "Whether it was you: whoever made this API key."
+                    },
+                    "left": {
+                      "type": "boolean",
+                      "description": "Whether they have left the team since."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "self",
+                    "left"
+                  ]
                 },
                 "warnings": {
                   "description": "Present when part of the request couldn't be applied.",
@@ -11679,6 +11737,35 @@
             "type": "integer",
             "minimum": 0,
             "description": "When it was saved, in Unix seconds."
+          },
+          "created_by": {
+            "description": "Who made the snapshot. Only in a team, and only for its admins: a member's list has their own.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "self": {
+                "type": "boolean",
+                "description": "Whether it was you: whoever made this API key."
+              },
+              "left": {
+                "type": "boolean",
+                "description": "Whether they have left the team since."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "self",
+              "left"
+            ]
           }
         },
         "required": [
@@ -11835,6 +11922,35 @@
                   "type": "integer",
                   "minimum": 0,
                   "description": "When it was saved, in Unix seconds."
+                },
+                "created_by": {
+                  "description": "Who made the snapshot. Only in a team, and only for its admins: a member's list has their own.",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "self": {
+                      "type": "boolean",
+                      "description": "Whether it was you: whoever made this API key."
+                    },
+                    "left": {
+                      "type": "boolean",
+                      "description": "Whether they have left the team since."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "self",
+                    "left"
+                  ]
                 }
               },
               "required": [
