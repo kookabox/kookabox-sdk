@@ -91,7 +91,10 @@ export interface CreateBoxOptions {
   timeoutSeconds?: number;
   /** What happens then. `stop` keeps the files. Default: `stop`. */
   onTimeout?: "stop" | "delete";
-  /** Put the box to sleep after this long without use. Its files are kept, its programs end. */
+  /**
+   * Put the box to sleep after this long without use, from 60, or from 300 with `wakeOnVisit`. Its files are kept, its programs end. A
+   * program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep after 900, but not on a monthly plan.
+   */
   sleepAfterSeconds?: number;
   /** Runs each time the box starts, such as `npm start`. */
   startCommand?: string;

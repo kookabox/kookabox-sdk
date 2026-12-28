@@ -130,7 +130,7 @@ class Box(BoxBase):
         return self._update("DELETE", "/timeout")
 
     def set_sleep(self, sleep_after_seconds: int, *, wake_on_visit: bool | None = None) -> Box:
-        """Puts the box to sleep after this long without use.
+        """Puts the box to sleep after this long without use, from 60 seconds, or from 300 while visitors can wake it.
 
         `wake_on_visit` gives visitors of a preview link a Start button, and needs a start command."""
         return self._update("POST", "/sleep", {"sleep_after_seconds": sleep_after_seconds, "wake_on_visit": wake_on_visit})
