@@ -70,6 +70,7 @@ export class Boxes {
       private_previews: o.privatePreviews,
       network: o.network,
       secrets: o.secrets,
+      protected_sites: o.protectedSites,
       spend_limit: o.spendLimit,
     };
     return new Box(this.#http, await this.#http.json<BoxData>("POST", "/v1/boxes", { json, timeoutMs: 180_000, ...call }));

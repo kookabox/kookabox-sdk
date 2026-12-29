@@ -262,9 +262,14 @@ export class BoxSecrets {
     return (await this.#http.json<{ data: SecretInfo[] }>("GET", this.#path, { timeoutMs: 60_000, ...options })).data;
   }
 
-  /** Adds secrets, or replaces the ones with the same name. Returns the names of all of them. */
-  async set(secrets: Record<string, string>, options?: CallOptions): Promise<SecretInfo[]> {
-    return (await this.#http.json<{ data: SecretInfo[] }>("POST", this.#path, { json: { secrets }, timeoutMs: 60_000, ...options })).data;
+  /**
+   * Adds secrets, or replaces the ones with the same name. Returns the names of all of them.
+   *
+   * `protectedSites` protects some of them: the sites each may go to. Programs in the box then get a stand-in, and the real value is put in on the way to
+   * those sites. Without it, a secret keeps the sites it has. An empty list turns protection off.
+   */
+  async set(secrets: Record<string, string>, { protectedSites, ...options }: { protectedSites?: Record<string, string[]> } & CallOptions = {}): Promise<SecretInfo[]> {
+    return (await this.#http.json<{ data: SecretInfo[] }>("POST", this.#path, { json: { secrets, protected_sites: protectedSites }, timeoutMs: 60_000, ...options })).data;
   }
 
   async delete(name: string, options?: CallOptions): Promise<void> {

@@ -115,6 +115,8 @@ box = kooka.boxes.create(
 box.wait_for_packages()
 ```
 
+To let programs in the box use a key but not read it, add `protected_sites={"OPENAI_API_KEY": ["api.openai.com"]}`. They get a stand-in, and the real key only goes to those sites. What it can't do: [the guide](https://docs.kookabox.dev/guides/secrets#protect-a-secret).
+
 ## Save a box and start new ones from it
 
 Set a box up once, save it, and start as many as you like:

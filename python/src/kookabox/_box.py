@@ -221,9 +221,15 @@ class BoxSecrets:
         self._http = http
         self._path = box_path + "/secrets"
 
-    def set(self, secrets: dict[str, str]) -> List[SecretInfo]:
-        """Adds secrets, or replaces the ones with the same name. Returns the names of all of them."""
-        return [read(SecretInfo, s) for s in self._http.json("POST", self._path, body={"secrets": secrets}, timeout=60)["data"]]
+    def set(self, secrets: dict[str, str], *, protected_sites: dict[str, List[str]] | None = None) -> List[SecretInfo]:
+        """Adds secrets, or replaces the ones with the same name. Returns the names of all of them.
+
+        protected_sites: protects some of them: the sites each may go to. Programs in the box then get a stand-in, and the real value is put in
+            on the way to those sites. Without it, a secret keeps the sites it has. An empty list turns protection off."""
+        body: dict[str, Any] = {"secrets": secrets}
+        if protected_sites is not None:
+            body["protected_sites"] = protected_sites
+        return [read(SecretInfo, s) for s in self._http.json("POST", self._path, body=body, timeout=60)["data"]]
 
     def delete(self, name: str) -> None:
         self._http.json("DELETE", self._path + "/" + quote(name, safe=""), timeout=60)

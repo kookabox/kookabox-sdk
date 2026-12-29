@@ -220,6 +220,8 @@ class UploadedFile:
 class SecretInfo:
     name: str
     updated_at: int
+    protected_sites: list[str] = dataclasses.field(default_factory=list)
+    """The sites a protected secret may go to. Empty: a normal secret, which programs in the box can read."""
 
 
 @dataclass(frozen=True)
@@ -272,7 +274,8 @@ def hints(cls: type) -> dict[str, Any]:
 
 def read(cls: type[T], value: dict[str, Any]) -> T:
     """An API answer as one of the classes above. Fields that this version doesn't know are left out."""
-    return cls(**{name: _read(hint, value.get(name)) for name, hint in hints(cls).items()})
+    own = {f.name for f in dataclasses.fields(cls) if f.default_factory is not dataclasses.MISSING}  # type: ignore[arg-type]
+    return cls(**{name: _read(hint, value.get(name)) for name, hint in hints(cls).items() if name in value or name not in own})
 
 
 def _read(hint: Any, value: Any) -> Any:
