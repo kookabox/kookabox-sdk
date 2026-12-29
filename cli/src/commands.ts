@@ -24,7 +24,7 @@ export type Command = {
 };
 
 const NEW_BOX: Options = {
-  image: "text", snapshot: "text", cpu: "number", memory: "number", disk: "number", npm: "list", pip: "list", secret: "list", allow: "list", "no-internet": "flag",
+  image: "text", snapshot: "text", cpu: "number", memory: "number", disk: "number", npm: "list", pip: "list", secret: "list", protect: "each", allow: "list", "no-internet": "flag",
 };
 const NEW_BOX_HELP = `  --image <name>         what it starts from, such as browser. Default: base
   --snapshot <id>        or start from a snapshot: its id or name
@@ -34,6 +34,8 @@ const NEW_BOX_HELP = `  --image <name>         what it starts from, such as brow
   --npm <a,b>            packages to install from npm
   --pip <a,b>            packages to install from PyPI
   --secret <NAME>        give the box this environment variable of yours, as a secret
+  --protect <NAME=site>  programs in the box can use that secret, but not read it. It goes only
+                         to these sites: --protect OPENAI_API_KEY=api.openai.com
   --allow <a.com,b.com>  it can reach only these websites. "packages" is npm, pip and apt
   --no-internet          it can reach no website`;
 
@@ -68,6 +70,16 @@ function secretsOf({ list }: Call): Record<string, string> | undefined {
     const value = process.env[name];
     if (value === undefined) throw new UsageError(name.includes("=") ? "--secret takes only a name: a value here would stay in your terminal's history. Set it as an environment variable first." : "The environment variable " + name + " isn't set.");
     return [name, value];
+  }));
+}
+
+/** Which of those programs in the box can't read, and the sites each may go to. "off": programs can read it again. */
+function protectedOf({ list }: Call): Record<string, string[]> | undefined {
+  return list.protect && Object.fromEntries(list.protect.map((text) => {
+    const at = text.indexOf("="), name = text.slice(0, at), sites = text.slice(at + 1).split(",").map((s) => s.trim()).filter(Boolean);
+    if (at < 1 || !sites.length) throw new UsageError("Say the secret and its sites, such as --protect OPENAI_API_KEY=api.openai.com");
+    if (!list.secret?.includes(name)) throw new UsageError("--protect needs the secret's value too: add --secret " + name);
+    return [name, sites.join() === "off" ? [] : sites];
   }));
 }
 
@@ -111,7 +123,7 @@ function numberOrOff(text: Record<string, string>, name: string): number | "off"
 async function change(call: Call): Promise<void> {
   const { text, list, flag } = call, all = given(call);
   if (all.size === 0) throw new UsageError("Say what to change, such as --sleep 600. See: kookabox set --help");
-  const sleep = numberOrOff(text, "sleep"), spend = numberOrOff(text, "spend-limit"), secrets = secretsOf(call), network = networkOf(call);
+  const sleep = numberOrOff(text, "sleep"), spend = numberOrOff(text, "spend-limit"), secrets = secretsOf(call), protectedSites = protectedOf(call), network = networkOf(call);
   const limit = oneOf(all, "time-limit", "delete-after"), seconds = limit ? numberOrOff(text, limit) : undefined;
   const access = oneOf(all, "private", "public"), wake = oneOf(all, "wake", "no-wake");
   if (flag.has("new-link") && access) throw new UsageError("--new-link is for previews that are private already.");
@@ -140,7 +152,7 @@ async function change(call: Call): Promise<void> {
   if (network) say((await box.setNetwork(network), network.mode === "open" ? "It can reach every website." : network.mode === "none" ? "It can reach no website." : "It can reach only " + network.allow!.join(", ") + "."));
   if (access) say((await box.setPrivatePreviews(access === "private"), access === "private" ? "Its preview links are private. Get one: kookabox open " + (box.name ?? box.id) + " <port> --print" : "Anyone with a preview link can open it."));
   if (flag.has("new-link")) say((await box.newPreviewKey(), "Its private links from before stopped working. Get a new one: kookabox open " + (box.name ?? box.id) + " <port> --print"));
-  if (secrets) say((await box.secrets.set(secrets), "Secrets set: " + Object.keys(secrets).join(", ") + (box.startCommand ? ". The start command restarts with them, if the box runs." : ". Programs that run already don't see them until they start again.")));
+  if (secrets) say((await box.secrets.set(secrets, { protectedSites }), "Secrets set: " + Object.keys(secrets).join(", ") + (box.startCommand ? ". The start command restarts with them, if the box runs." : ". Programs that run already don't see them until they start again.")));
   for (const name of list["remove-secret"] ?? []) say((await box.secrets.delete(name), "Secret removed: " + name));
 }
 
@@ -153,7 +165,7 @@ async function newBox(kooka: KookaBox, call: Call): Promise<CreateBoxOptions> {
     snapshot: text.snapshot && (await find(await kooka.snapshots.list(), text.snapshot, "snapshots")).id,
     cpu: number.cpu, memoryMb: number.memory, diskMb: number.disk,
     packages: list.npm || list.pip ? { npm: list.npm, pip: list.pip } : undefined,
-    secrets, network,
+    secrets, protectedSites: protectedOf(call), network,
   };
 }
 
@@ -205,7 +217,8 @@ async function show(box: Box, asJson: boolean): Promise<void> {
   const there = box.status !== "unreachable";
   const [secrets, network] = await Promise.all([there ? box.secrets.list() : null, there ? box.getNetwork() : null]);
   const secretNames = secrets && secrets.map((s) => s.name), refused = network && network.refused;
-  if (asJson) return json({ ...plain(box), secretNames, refused });
+  const protectedSites = secrets && Object.fromEntries(secrets.filter((s) => s.protectedSites?.length).map((s) => [s.name, s.protectedSites]));
+  if (asJson) return json({ ...plain(box), secretNames, protectedSites, refused });
   const { resources: r, packages: p, startCommand: s } = box, limit = network ?? box.network;
   const why = { memory: "its server ran out of memory", balance: "your balance is used up", spend_limit: "it reached its spend limit" };
   const lines: [string, string | false | null | undefined][] = [
@@ -223,7 +236,7 @@ async function show(box: Box, asJson: boolean): Promise<void> {
     ["Time limit", box.timeoutSeconds !== null && box.timeoutSeconds + " seconds, then " + box.onTimeout + (box.expiresAt ? " (" + count(Math.max(0, Math.round((box.expiresAt - Date.now() / 1000) / 60)), "minute") + " left)" : "")],
     ["Websites", limit && (limit.mode === "open" ? "all" : limit.mode === "none" ? "none" : "only " + limit.allow.join(", "))],
     ["Refused", refused && [...new Set(refused.map((x) => x.name))].join(", ")],
-    ["Secrets", secretNames && secretNames.join(", ")],
+    ["Secrets", secrets && secrets.map((s) => s.name + (s.protectedSites?.length ? " (protected, only for " + s.protectedSites.join(" and ") + ")" : "")).join(", ")],
     ["Preview links", box.privatePreviews ? "private" : "open to anyone with the link"],
     ["Cost", box.pricePerHour !== null && "A$" + box.pricePerHour + " an hour, " + dollars(box.costSoFar) + " so far"],
     ["Spend limit", box.spendLimit !== null && "A$" + box.spendLimit],
@@ -363,7 +376,7 @@ ${NEW_BOX_HELP}
     use: "<box> [options]", does: "Change a box's settings", words: [1, 1],
     options: {
       sleep: "text", start: "text", wake: "flag", "no-wake": "flag", "time-limit": "text", "delete-after": "text", "spend-limit": "text", allow: "list", "no-internet": "flag", internet: "flag",
-      private: "flag", public: "flag", "new-link": "flag", secret: "list", "remove-secret": "list",
+      private: "flag", public: "flag", "new-link": "flag", secret: "list", protect: "each", "remove-secret": "list",
     },
     help: `Only what you name changes. For the first four, "off" takes the setting away.
 
@@ -379,6 +392,8 @@ ${NEW_BOX_HELP}
   --private, --public    only people with the full link can open its preview links, or anyone
   --new-link             private links from before stop working
   --secret <NAME>        give it this environment variable of yours, as a secret
+  --protect <NAME=site>  with --secret: programs in the box can use it, but not read it. It goes only
+                         to these sites: --protect OPENAI_API_KEY=api.openai.com. "NAME=off" ends it
   --remove-secret <NAME> take one away`,
     run: change,
   },
