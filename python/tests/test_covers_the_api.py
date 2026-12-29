@@ -27,7 +27,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     kooka = sdk.KookaBox("kb_live_test", base_url=api.url)
     box = kooka.boxes.create(
         name="a", metadata={"my_key": "b"}, image="base", snapshot="snap_0123456789ab", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
-        on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, network={"mode": "list", "allow": ["a.com"]}, secrets={"MY_KEY": "d"}, spend_limit=1,
+        on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, network={"mode": "list", "allow": ["a.com"]}, secrets={"MY_KEY": "d"}, protected_sites={"MY_KEY": ["a.com"]}, spend_limit=1,
     )
     assert box.metadata == {"my_label": "x"}
     kooka.boxes.list()
@@ -58,7 +58,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     program.write("a")
     program.close_input()
     assert program.stop("KILL") is program
-    assert box.secrets.set({"A_B": "x"}) == [kookabox.SecretInfo("text", 1)]
+    assert box.secrets.set({"A_B": "x"}, protected_sites={"A_B": ["a.com"]}) == [kookabox.SecretInfo("text", 1, ["text"])]
     box.secrets.list()
     box.secrets.delete("A_B")
     assert box.files.read("/a b.txt") == "file text"

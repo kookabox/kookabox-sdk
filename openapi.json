@@ -3266,12 +3266,12 @@
           "Boxes"
         ],
         "summary": "List the secrets",
-        "description": "Returns the names of the box's secrets, and when each was last set. Never the values: if you lost one, set it again.",
+        "description": "Returns the names of the box's secrets, when each was last set, and where a protected one may go. Never the values: if you lost one, set it again.",
         "x-mint": {
           "href": "/api-reference/secrets/list-secrets",
           "metadata": {
             "sidebarTitle": "List the secrets",
-            "description": "Returns the names of the box's secrets, and when each was last set. Never the values: if you lost one, set it again."
+            "description": "Returns the names of the box's secrets, when each was last set, and where a protected one may go. Never the values: if you lost one, set it again."
           }
         },
         "parameters": [
@@ -3303,7 +3303,10 @@
                         {
                           "name": "OPENAI_API_KEY",
                           "object": "secret",
-                          "updated_at": 1797750000
+                          "updated_at": 1797750000,
+                          "protected_sites": [
+                            "api.openai.com"
+                          ]
                         }
                       ]
                     }
@@ -3420,14 +3423,14 @@
           "Boxes"
         ],
         "summary": "Set secrets",
-        "description": "Adds keys and passwords for the programs in the box, or replaces them. The start command, your commands and new terminals get them as environment variables. In a running box, the start command restarts once to get them. A sleeping box isn't woken.\n\nWe store them encrypted. Every program in the box can read them, and so can anyone who can run commands there. Installing `packages` doesn't get them.",
+        "description": "Adds keys and passwords for the programs in the box, or replaces them. The start command, your commands and new terminals get them as environment variables. In a running box, the start command restarts once to get them. A sleeping box isn't woken.\n\nWe store them encrypted. Every program in the box can read them, and so can anyone who can run commands there, unless you protect them with `protected_sites`. Installing `packages` doesn't get them.",
         "x-mint": {
           "href": "/api-reference/secrets/set-secrets",
           "metadata": {
             "sidebarTitle": "Set secrets",
             "description": "Adds keys and passwords for the programs in the box, or replaces them. The start command, your commands and new terminals get them as environment variables. In a running box, the start command restarts once to get them. A sleeping box isn't woken."
           },
-          "content": "We store them encrypted. Every program in the box can read them, and so can anyone who can run commands there. Installing `packages` doesn't get them."
+          "content": "We store them encrypted. Every program in the box can read them, and so can anyone who can run commands there, unless you protect them with `protected_sites`. Installing `packages` doesn't get them."
         },
         "parameters": [
           {
@@ -3454,6 +3457,11 @@
                   "value": {
                     "secrets": {
                       "OPENAI_API_KEY": "sk-..."
+                    },
+                    "protected_sites": {
+                      "OPENAI_API_KEY": [
+                        "api.openai.com"
+                      ]
                     }
                   }
                 }
@@ -3477,7 +3485,10 @@
                         {
                           "name": "OPENAI_API_KEY",
                           "object": "secret",
-                          "updated_at": 1797750000
+                          "updated_at": 1797750000,
+                          "protected_sites": [
+                            "api.openai.com"
+                          ]
                         }
                       ]
                     }
@@ -10611,6 +10622,19 @@
               "type": "string"
             }
           },
+          "protected_sites": {
+            "description": "Optional. Protects secrets from the programs in the box, as in Set secrets: `{\"OPENAI_API_KEY\": [\"api.openai.com\"]}`.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
           "spend_limit": {
             "description": "Optional. The most this box may cost in its whole life, in Australian dollars, without disk. At the limit it stops and keeps its files. Does nothing while boxes are free.",
             "type": "number",
@@ -11046,6 +11070,19 @@
               "type": "string"
             },
             "description": "The secrets to add or replace, as names and values. Others stay as they are. Names have letters, digits and `_`. `PATH`, `HOME` and names that start with `KOOKA_` aren't allowed."
+          },
+          "protected_sites": {
+            "description": "Optional. Protects secrets: programs in the box get a stand-in, and we put in the real value when they send it over HTTPS to one of these sites, in an `Authorization`, `X-Api-Key` or `X-Goog-Api-Key` header. For example `{\"OPENAI_API_KEY\": [\"api.openai.com\"]}`. Full names only, up to 5 for a secret and 20 for a box. Each name must also be in `secrets`, with its value. Without it, a secret keeps the sites it has. An empty list turns protection off.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         },
         "required": [
@@ -11074,12 +11111,20 @@
                 "updated_at": {
                   "type": "integer",
                   "description": "When it was last set, in Unix seconds."
+                },
+                "protected_sites": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The sites a protected secret may go to. Programs in the box can't read its value. Empty: a normal secret, which they can read."
                 }
               },
               "required": [
                 "name",
                 "object",
-                "updated_at"
+                "updated_at",
+                "protected_sites"
               ]
             }
           }

@@ -17,7 +17,7 @@ describe("the SDK and the API", () => {
     const kooka = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url });
     const box = await kooka.boxes.create({
       name: "a", metadata: { my_key: "b" }, image: "base", snapshot: "snap_0123456789ab", packages: { npm: ["x"], pip: ["y"] }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
-      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, spendLimit: 1,
+      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, protectedSites: { MY_KEY: ["a.com"] }, spendLimit: 1,
     });
     await kooka.boxes.list();
     await kooka.boxes.get("text");
@@ -43,7 +43,7 @@ describe("the SDK and the API", () => {
     for await (const part of program.output({ cursor: "1" })) assert.equal(part.stream, "stdout");
     await Promise.all([program.write("a"), program.write("b"), program.closeInput()]);
     assert.equal(await program.stop("KILL"), program);
-    assert.deepEqual(await box.secrets.set({ A_B: "x" }), [{ name: "text", updatedAt: 1 }]);
+    assert.deepEqual(await box.secrets.set({ A_B: "x" }, { protectedSites: { A_B: ["a.com"] } }), [{ name: "text", updatedAt: 1, protectedSites: ["text"] }]);
     await box.secrets.list();
     await box.secrets.delete("A_B");
     assert.equal(await box.files.read("/a b.txt"), "file text");

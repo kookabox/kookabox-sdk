@@ -17,7 +17,8 @@ const LEFT_OUT: Record<string, string> = {
   programs_input: "`shell` is better for typing something",
 };
 /** Fields of a body that no option sets. */
-const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"] };
+// protected_sites: in the next version, which needs TypeScript 0.2.6 from npm.
+const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"], CreateBox: ["protected_sites"], SetSecrets: ["protected_sites"] };
 
 const COMMANDS = `
 ls

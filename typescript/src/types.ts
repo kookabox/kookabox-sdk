@@ -118,6 +118,11 @@ export interface CreateBoxOptions {
   network?: NetworkOptions;
   /** Environment variables for the programs in the box, such as API keys. We store them encrypted. */
   secrets?: Record<string, string>;
+  /**
+   * Protects some of the `secrets`: the sites each may go to, such as `{ OPENAI_API_KEY: ["api.openai.com"] }`. Programs in the box get a stand-in, and the
+   * real value is put in on the way to those sites.
+   */
+  protectedSites?: Record<string, string[]>;
   /** The most this box may cost in its whole life, in Australian dollars. */
   spendLimit?: number;
 }
@@ -230,6 +235,8 @@ export interface UploadedFile {
 export interface SecretInfo {
   name: string;
   updatedAt: number;
+  /** The sites a protected secret may go to. Empty: a normal secret, which programs in the box can read. */
+  protectedSites: string[];
 }
 
 export interface Image {
