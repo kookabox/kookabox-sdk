@@ -17,14 +17,13 @@ const LEFT_OUT: Record<string, string> = {
   programs_input: "`shell` is better for typing something",
 };
 /** Fields of a body that no option sets. */
-// protected_sites: in the next version, which needs TypeScript 0.2.6 from npm.
-const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"], CreateBox: ["protected_sites"], SetSecrets: ["protected_sites"] };
+const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"] };
 
 const COMMANDS = `
 ls
 show text
-create --name a --label k=v --image base --snapshot text --npm x --pip y --cpu 1 --memory 1024 --disk 1024 --delete-after 60 --sleep 300 --start c --wake --private --allow a.com --secret MY_KEY --spend-limit 1
-set text --sleep 600 --wake --start c --delete-after 60 --spend-limit 1 --allow a.com --private --secret MY_KEY --remove-secret OLD
+create --name a --label k=v --image base --snapshot text --npm x --pip y --cpu 1 --memory 1024 --disk 1024 --delete-after 60 --sleep 300 --start c --wake --private --allow a.com --secret MY_KEY --protect MY_KEY=a.com,b.com --spend-limit 1
+set text --sleep 600 --wake --start c --delete-after 60 --spend-limit 1 --allow a.com --private --secret MY_KEY --protect MY_KEY=a.com --remove-secret OLD
 set text --new-link
 set text --sleep off --start off --time-limit off --spend-limit off
 start text

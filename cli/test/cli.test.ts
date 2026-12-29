@@ -145,6 +145,19 @@ describe("boxes", { concurrency: 4 }, () => {
     assert.doesNotMatch(asJson.stdout, /secret-1|"files"/);
   });
 
+  it("protects a secret, and only together with its value", async () => {
+    const api = await serve(({ method, path }) => (path.endsWith("/secrets") && method === "GET" ? { json: { object: "list", data: [{ name: "KEY_A", object: "secret", updated_at: 1, protected_sites: ["a.com", "b.com"] }, { name: "KEY_B", object: "secret", updated_at: 1, protected_sites: [] }] } } : path.endsWith("/network") ? { json: { object: "network", mode: "open", allow: [], refused: [] } } : undefined));
+    const env = { KEY_A: "value-a", KEY_B: "value-b" };
+    const [made, off, alone, empty, shown] = await Promise.all([["create", "--secret", "KEY_A,KEY_B", "--protect", "KEY_A=a.com, b.com"], ["set", "demo", "--secret", "KEY_B", "--protect", "KEY_B=off"], ["set", "demo", "--protect", "KEY_A=a.com"], ["create", "--secret", "KEY_A", "--protect", "KEY_A"], ["show", "demo"]].map((a) => kookabox(a, { url: api.url, env })));
+    assert.deepEqual([made!.code, off!.code], [0, 0], made!.stderr + off!.stderr);
+    const bodies = api.seen.filter((r) => r.method === "POST").map((r) => JSON.parse(String(r.body)));
+    assert.deepEqual(bodies.find((b) => b.secrets.KEY_A), { secrets: { KEY_A: "value-a", KEY_B: "value-b" }, protected_sites: { KEY_A: ["a.com", "b.com"] } });
+    assert.deepEqual(bodies.find((b) => !b.secrets.KEY_A), { secrets: { KEY_B: "value-b" }, protected_sites: { KEY_B: [] } });
+    assert.match(alone!.stderr, /add --secret KEY_A/);
+    assert.match(empty!.stderr, /its sites, such as/);
+    assert.match(shown!.stdout, /Secrets +KEY_A \(protected, only for a\.com and b\.com\), KEY_B\n/);
+  });
+
   it("asks for the id when two have the same name", async () => {
     const api = await serve(({ method, path }) => (method + path === "GET/v1/boxes" ? listOf(boxOf(), boxOf({ id: "ffffffffffff" })) : undefined));
     const [name, id, none] = await Promise.all([["stop", "demo"], ["stop", "ffffffffffff"], ["stop", "nope"]].map((a) => kookabox(a, { url: api.url })));

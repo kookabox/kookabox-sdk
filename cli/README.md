@@ -100,7 +100,7 @@ kookabox snapshots                      # list them, or: kookabox snapshots rm t
 - `create`, `snapshot` and `run --background` print only the id when a program reads the output: `BOX=$(kookabox create)`.
 - `create --label team=web` gives a box a label of your own. `ls --json` has it as `metadata`.
 - `rm` needs `--yes`.
-- To give a box a secret, set it as an environment variable and name it: `kookabox create --secret OPENAI_API_KEY`.
+- To give a box a secret, set it as an environment variable and name it: `kookabox create --secret OPENAI_API_KEY`. With `--protect OPENAI_API_KEY=api.openai.com`, programs in the box can use the key but not read it.
 
 | Exit code | What it means |
 |---|---|
