@@ -1,4 +1,4 @@
-import { shellAddress } from "./account.js";
+import { socketAddress } from "./account.js";
 import { Problem, say, UsageError } from "./ui.js";
 
 /** What a program that was cut off may have left on: full screen, a hidden cursor, the mouse, colours. */
@@ -8,7 +8,7 @@ const BACK_TO_NORMAL = "\x1b[?1049l\x1b[?25h\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1
 export async function shell(boxId: string): Promise<number> {
   const { stdin, stdout } = process;
   if (!stdin.isTTY || !stdout.isTTY) throw new UsageError("A shell needs a terminal. For one command, use: kookabox run <box> -- <command>");
-  const socket = new WebSocket(await shellAddress(boxId));
+  const socket = new WebSocket(await socketAddress(boxId, "shell"));
   socket.binaryType = "arraybuffer";
   const resize = () => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify({ type: "resize", cols: stdout.columns, rows: stdout.rows }));
   const type = (keys: Buffer) => void (socket.readyState === WebSocket.OPEN && socket.send(new Uint8Array(keys)));

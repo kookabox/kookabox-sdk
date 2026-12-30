@@ -6,6 +6,7 @@ import { type Account, accountOf, connect, forgetKey, keyFile, keysHere, keysPag
 import { commandLine, type Options, type Values } from "./args.js";
 import { downloadFile, downloadFolder, filesIn, isFolderName, kindHere, kindInBox, nameOf, placeOf, uploadFile, uploadFolder, type Copied } from "./copy.js";
 import { shell } from "./shell.js";
+import { DOMAIN, proxy, setUp, ssh } from "./ssh.js";
 import { ago, confirm, count, json, openBrowser, out, Problem, readSecret, say, size, table, UsageError, write } from "./ui.js";
 
 export type Call = Values & { words: string[]; command: string[]; /** Aborted by Ctrl+C. */ signal: AbortSignal };
@@ -17,8 +18,10 @@ export type Command = {
   options?: Options;
   /** How many words it takes: at least, and at most. */
   words: [number, number];
-  /** Then comes a command for the box. */
-  command?: true;
+  /** Then comes a command for the box. "optional": or nothing, and it may start with an option. */
+  command?: true | "optional";
+  /** Not for people. */
+  hidden?: true;
   /** Answers with the exit code, when that isn't 0. */
   run: (call: Call) => Promise<number | void>;
 };
@@ -484,6 +487,38 @@ Our own exit codes are 124 (it took too long), 125 (it couldn't be run) and 130 
     help: 'Type "exit" to leave. It closes after 30 minutes without input.',
     run: async ({ words }) => shell((await theBox(words[0]!)).id),
   },
+  ssh: {
+    use: "<box> [command, or options of ssh]", does: "Connect to a box with SSH", words: [0, 1], command: "optional", options: { setup: "flag", root: "flag" },
+    help: `It uses the ssh of this computer, and signs in with your KookaBox key: a box needs no SSH key and no open port.
+
+  kookabox ssh demo                               a terminal
+  kookabox ssh demo git status                    one command
+  kookabox ssh demo -N -L 8080:localhost:3000     port 3000 of the box, as port 8080 here
+
+  --root       be root in the box. Say it before the name of the box
+  --setup      once: lets ssh, scp, rsync and editors such as VS Code connect to <box>.kookabox.
+               It adds one line to the file .ssh/config in your home folder
+
+The box stays awake while you are connected. It closes after 30 minutes in which nothing happens.`,
+    run: async ({ words, flag, command }) => {
+      if (flag.has("setup")) {
+        if (words[0]) throw new UsageError("--setup is for all your boxes, so leave out the name.");
+        const { file, included } = setUp();
+        say((included ? "Added one line to " + file : "Ready already, in " + file) + ". Now you can use: ssh <box>" + DOMAIN);
+        return;
+      }
+      if (!words[0]) throw new UsageError("Say which box, such as: kookabox ssh demo");
+      return ssh((await theBox(words[0])).id, command, flag.has("root"));
+    },
+  },
+  "ssh-proxy": {
+    use: "<box>.kookabox", does: "What ssh starts to reach a box", words: [1, 1], hidden: true,
+    run: async ({ words }) => {
+      const box = words[0]!.replace(/\.kookabox$/, "");
+      // An id needs no search, so `kookabox ssh` connects sooner.
+      return proxy(/^[a-f0-9]{12}$/.test(box) ? box : (await theBox(box)).id);
+    },
+  },
   cp: {
     use: "<from> <to>", does: "Copy a file or a folder to a box, or back", words: [2, 2],
     help: `A place in a box is its name, ":" and a path. A path that doesn't start with "/" is under /workspace.
@@ -588,6 +623,23 @@ Then: kookabox create --snapshot <id>
       if (flag.has("json")) return json(snapshot);
       say("Saved, " + snapshot.sizeMb + " MB.");
       if (!process.stdout.isTTY) out(snapshot.id);
+    },
+  },
+  copy: {
+    use: "<box> [--name <name>]", does: "Make a second box like this one", words: [1, 1], options: { name: "text", json: "flag" },
+    help: `The new box gets the files, packages, size, settings and secrets. The first one can go on running, and stands still
+while its files are copied. Running programs aren't copied: the start command runs in the new box, and you start the
+others there yourself. To copy files, use: kookabox cp
+
+  --name <name>          without it: the name of the box, with "-copy" after it
+  --json                 print the new box as JSON`,
+    run: async ({ words, text, flag }) => {
+      const box = await theBox(words[0]!);
+      say("Copying " + titleOf(box) + "…");
+      const copy = await box.copy({ name: text.name });
+      if (flag.has("json")) return json(plain(copy));
+      say("Made " + titleOf(copy) + ".");
+      if (!process.stdout.isTTY) out(copy.id);
     },
   },
   snapshots: {

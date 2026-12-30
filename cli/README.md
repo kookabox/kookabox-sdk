@@ -21,6 +21,8 @@ kookabox create --repo octocat/Hello-World   # or one with a public GitHub repo 
 kookabox create --full-linux           # or one where sudo, apt and Docker work
 kookabox run demo -- npm test           # a command, with live output and its exit code
 kookabox shell demo                     # a terminal in the box
+kookabox ssh demo                       # the same with SSH: also for scp, rsync and VS Code
+kookabox copy demo --name experiment    # a second box like it
 kookabox cp ./site demo:site            # files and folders, both ways
 kookabox open demo 3000                 # its web app, in your browser
 kookabox stop demo                      # or start, or rm to delete it
