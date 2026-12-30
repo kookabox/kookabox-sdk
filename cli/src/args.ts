@@ -7,9 +7,9 @@ export type Values = { flag: Set<string>; text: Record<string, string>; number: 
 
 /**
  * Reads options and words. With `commandAfter`, everything after so many words is a command for the box, and isn't read: `run demo npm test --all`.
- * `--` says so too, but it can't be needed: PowerShell takes it away.
+ * `--` says so too, but it can't be needed: PowerShell takes it away. With `anything`, that rest may start with an option.
  */
-export function readArgs(args: string[], options: Options, commandAfter = Infinity): Values & { words: string[]; command: string[] } {
+export function readArgs(args: string[], options: Options, commandAfter = Infinity, anything = false): Values & { words: string[]; command: string[] } {
   const values: Values = { flag: new Set(), text: {}, number: {}, list: {} };
   const words: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -18,6 +18,7 @@ export function readArgs(args: string[], options: Options, commandAfter = Infini
       const rest = args.slice(i + 1);
       return commandAfter === Infinity ? { ...values, words: [...words, ...rest], command: [] } : { ...values, words, command: rest };
     }
+    if (anything && words.length >= commandAfter) return { ...values, words, command: args.slice(i) };
     if (!arg.startsWith("-") || arg === "-") {
       if (words.length >= commandAfter) return { ...values, words, command: args.slice(i) };
       words.push(arg);

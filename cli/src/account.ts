@@ -93,16 +93,16 @@ const fetchAs: typeof fetch = (input, init) => {
 
 export const connect = (apiKey = theKey()): KookaBox => new KookaBox({ apiKey, baseUrl: apiUrl(), fetch: fetchAs });
 
-/** A one-time address for the box's terminal. Only the dashboard and this tool use it, so the SDK doesn't have it. */
-export async function shellAddress(boxId: string): Promise<string> {
-  const path = "/v1/boxes/" + encodeURIComponent(boxId) + "/shell";
+/** A one-time address for the box's terminal, or for SSH. Only the dashboard and this tool use it, so the SDK doesn't have it. */
+export async function socketAddress(boxId: string, door: "shell" | "ssh"): Promise<string> {
+  const path = "/v1/boxes/" + encodeURIComponent(boxId) + "/";
   let res: Response, answer: { ticket?: string; error?: { code: string; message: string } };
   try {
-    res = await fetchAs(apiUrl() + path + "/tickets", { method: "POST", redirect: "error", headers: { authorization: "Bearer " + theKey() }, signal: AbortSignal.timeout(120_000) });
+    res = await fetchAs(apiUrl() + path + "shell/tickets", { method: "POST", redirect: "error", headers: { authorization: "Bearer " + theKey() }, signal: AbortSignal.timeout(120_000) });
     answer = (await res.json()) as typeof answer;
   } catch (cause) {
     throw new KookaBoxError("connection_failed", "KookaBox couldn't be reached.", undefined, { cause });
   }
   if (!answer.ticket) throw new KookaBoxError(answer.error?.code ?? "http_" + res.status, answer.error?.message ?? "KookaBox answered with status " + res.status + ".", res.status);
-  return apiUrl().replace(/^http/, "ws") + path + "?ticket=" + encodeURIComponent(answer.ticket);
+  return apiUrl().replace(/^http/, "ws") + path + door + "?ticket=" + encodeURIComponent(answer.ticket);
 }

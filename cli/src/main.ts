@@ -9,7 +9,7 @@ const HELP = `KookaBox: isolated Linux boxes, from your terminal.
 
   kookabox <command> [options]
 
-${Object.entries(commands).map(([name, { does }]) => "  " + name.padEnd(11) + does).join("\n")}
+${Object.entries(commands).filter(([, { hidden }]) => !hidden).map(([name, { does }]) => "  " + name.padEnd(11) + does).join("\n")}
 
 A box is its name or its id. More about one command: kookabox <command> --help
 Guide: https://docs.kookabox.dev/start/command-line
@@ -38,9 +38,9 @@ async function main([name, ...args]: string[]): Promise<number> {
     process.stdout.write(command.does + ".\n\n  " + usage + "\n" + (command.help ? "\n" + command.help + "\n" : ""));
     return 0;
   }
-  const call = readArgs(args, command.options ?? {}, command.command && command.words[1]);
+  const call = readArgs(args, command.options ?? {}, command.command && command.words[1], command.command === "optional");
   const [least, most] = command.words;
-  if (call.words.length < least || call.words.length > most || (command.command && call.command.length === 0)) throw new UsageError("Use it like this: " + usage);
+  if (call.words.length < least || call.words.length > most || (command.command === true && call.command.length === 0)) throw new UsageError("Use it like this: " + usage);
   // A shell passes these on to the box, and where we only ask something, leaving at once is right.
   if (["run", "try", "cp", "create", "snapshot", "logs", "kill"].includes(name)) for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, stopNow);
   return (await command.run({ ...call, signal: stop.signal })) ?? 0;

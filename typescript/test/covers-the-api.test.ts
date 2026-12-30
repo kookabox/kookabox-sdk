@@ -28,6 +28,7 @@ describe("the SDK and the API", () => {
     await box.newPreviewKey();
     await box.setNetwork({ mode: "list", allow: ["a.com"] });
     assert.deepEqual(await box.getNetwork(), { mode: "open", allow: ["text"], refused: [{ name: "text", at: 1 }] });
+    assert.notEqual(await box.copy({ name: "a" }), box);
     const snapshot = await box.saveSnapshot({ name: "a" });
     assert.equal(await snapshot.refresh(), snapshot);
     await kooka.snapshots.list();

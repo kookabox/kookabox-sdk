@@ -117,6 +117,7 @@ To let programs in the box use a key but not read it, add `protectedSites: { OPE
 Set a box up once, save it, and start as many as you like:
 
 ```ts
+const twin = await box.copy({ name: "experiment" }); // a second box like it
 const snapshot = await box.saveSnapshot({ name: "tools installed" });
 await snapshot.wait(); // a few seconds, or longer with many gigabytes
 const another = await kooka.boxes.create({ snapshot: snapshot.id });

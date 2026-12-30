@@ -122,6 +122,7 @@ To let programs in the box use a key but not read it, add `protected_sites={"OPE
 Set a box up once, save it, and start as many as you like:
 
 ```python
+twin = box.copy(name="experiment")  # a second box like it
 snapshot = box.save_snapshot(name="tools installed")
 snapshot.wait()  # a few seconds, or longer with many gigabytes
 another = kooka.boxes.create(snapshot=snapshot.id)

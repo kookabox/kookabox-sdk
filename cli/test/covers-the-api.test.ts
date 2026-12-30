@@ -40,6 +40,7 @@ kill text text --signal KILL
 cp a.txt text:a.txt
 cp text:a.txt b.txt
 snapshot text --name a
+copy text --name a
 snapshots rm text --yes
 images
 balance
