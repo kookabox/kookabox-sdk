@@ -1,0 +1,37 @@
+# The command line tool on a Mac: every night, and before each release (publish-cli.yml). Not on every change, because GitHub often
+# has no free Mac. "Not acquired by Runner" after 15 minutes means that, and not a failed test: run it again.
+name: Command line tool on a Mac
+
+on:
+  schedule:
+    - cron: "41 20 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    runs-on: macos-26-intel # GitHub often has no free Mac with Apple's chip
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: node dist/main.js --help
