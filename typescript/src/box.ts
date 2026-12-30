@@ -197,6 +197,14 @@ export class Box {
     return new Snapshot(this.#http, await this.#http.json<SnapshotData>("POST", at(this.id, "/snapshots"), { json: { name }, timeoutMs: 120_000, ...options }));
   }
 
+  /**
+   * Makes a new box that is the same: files, packages, size, settings and secrets. This box can go on running, and stands still while its files are copied.
+   * Programs aren't copied: the start command runs in the copy, and you start the others there yourself. It can take a minute.
+   */
+  async copy({ name, ...options }: { name?: string } & CallOptions = {}): Promise<Box> {
+    return new Box(this.#http, await this.#http.json<BoxData>("POST", at(this.id, "/copy"), { json: { name }, timeoutMs: 180_000, ...options }));
+  }
+
   /** Deletes the box and every file in it, for good. */
   async delete(options?: CallOptions): Promise<void> {
     await this.#http.json("DELETE", at(this.id), { timeoutMs: 120_000, ...options });

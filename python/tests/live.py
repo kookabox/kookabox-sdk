@@ -183,6 +183,12 @@ def test_runs_programs_in_the_background(box: Any) -> None:
 
 
 def test_saves_a_snapshot_and_starts_a_box_from_it(kooka: Any, box: Any) -> None:
+    twin = box.copy(name="sdk-test-twin")
+    try:
+        assert (twin.name, twin.snapshot_id, twin.sleep_after_seconds) == ("sdk-test-twin", None, 600)
+        assert twin.run("echo $SDK_TEST").stdout != "\n"
+    finally:
+        twin.delete()
     snapshot = box.save_snapshot(name="sdk-test")
     copy = None
     try:
