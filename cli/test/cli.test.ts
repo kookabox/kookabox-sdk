@@ -173,6 +173,15 @@ describe("boxes", { concurrency: 4 }, () => {
     assert.match(wrong!.stderr, /owner\/name/);
   });
 
+  it("makes a Full Linux box", async () => {
+    const api = await serve(({ method }) => (method === "POST" ? { json: boxOf({ isolation: "microvm" }) } : listOf(boxOf({ isolation: "microvm" }))));
+    const light = await serve(() => ({ json: boxOf({ isolation: "gvisor" }) }));
+    const [made, plain] = await Promise.all([kookabox(["create", "--full-linux"], { url: api.url }), kookabox(["create"], { url: light.url })]);
+    assert.deepEqual([made!.code, plain!.code], [0, 0], made!.stderr + plain!.stderr);
+    assert.equal(JSON.parse(String(api.seen.find((r) => r.method === "POST")!.body)).isolation, "microvm");
+    assert.equal("isolation" in JSON.parse(String(light.seen.find((r) => r.method === "POST")!.body)), false);
+  });
+
   it("says what became of a paused box's programs", async () => {
     const paused = (programs_saved: boolean) => serve(({ path }) => (path === "/v1/boxes" ? listOf(boxOf()) : path.endsWith("/pause") ? { json: boxOf({ status: "paused", programs_saved }) } : undefined));
     const [saved, not] = await Promise.all((await Promise.all([paused(true), paused(false)])).map((api) => kookabox(["pause", "demo"], { url: api.url })));

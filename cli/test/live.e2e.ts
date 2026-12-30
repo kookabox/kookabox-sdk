@@ -52,6 +52,16 @@ describe("the real API", () => {
     }
   });
 
+  it("makes a Full Linux box", async () => {
+    const id = (await works("create", "--full-linux", "--cpu", "0.5", "--memory", "512")).stdout.trim();
+    try {
+      assert.equal((await works("run", id, "sudo id -u")).stdout.trim(), "0");
+      assert.match((await works("show", id)).stdout, /Kind +Full Linux/);
+    } finally {
+      await works("rm", id, "--yes");
+    }
+  });
+
   it("copies a folder there and back", async () => {
     mkdirSync(join(here, "app", "sub"), { recursive: true });
     writeFileSync(join(here, "app", "sub", "h\u00e9 llo.txt"), "hi\n");
