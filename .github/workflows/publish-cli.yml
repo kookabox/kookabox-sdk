@@ -10,7 +10,11 @@ permissions:
   contents: read
 
 jobs:
+  mac:
+    uses: ./.github/workflows/cli-mac.yml
+
   stage:
+    needs: mac
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
