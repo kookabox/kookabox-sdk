@@ -5270,6 +5270,295 @@
         }
       }
     },
+    "/v1/boxes/{id}/copy": {
+      "post": {
+        "operationId": "boxes_copy",
+        "tags": [
+          "Boxes"
+        ],
+        "summary": "Copy a box",
+        "description": "Makes a new box that is the same: its files, installed packages, size, kind, start command, secrets and other settings. The box can go on running. It stands still while its files are copied, for a few seconds or longer with many files.\n\n**Programs aren't copied.** The start command runs in the copy, and everything else you start there yourself. After this, neither box changes the other. A key that someone wrote into a file is copied too.\n\nThe files that the copy got count towards your account's disk, as those of a snapshot do.",
+        "x-mint": {
+          "href": "/api-reference/boxes/copy",
+          "metadata": {
+            "sidebarTitle": "Copy a box",
+            "description": "Makes a new box that is the same: its files, installed packages, size, kind, start command, secrets and other settings. The box can go on running. It stands still while its files are copied, for a few seconds or longer with many files."
+          },
+          "content": "**Programs aren't copied.** The start command runs in the copy, and everything else you start there yourself. After this, neither box changes the other. A key that someone wrote into a file is copied too.\n\nThe files that the copy got count towards your account's disk, as those of a snapshot do."
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyBox"
+              },
+              "examples": {
+                "Example": {
+                  "value": {
+                    "name": "experiment"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The copy, running.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "a1b2c3d4e5f6",
+                      "object": "box",
+                      "status": "running",
+                      "name": "experiment",
+                      "metadata": {},
+                      "resources": {
+                        "cpu": 1,
+                        "memory_mb": 1024,
+                        "disk_mb": null
+                      },
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "snapshot_id": null,
+                      "packages": null,
+                      "repo": null,
+                      "created_at": 1797750000,
+                      "timeout_seconds": null,
+                      "on_timeout": null,
+                      "expires_at": null,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
+                      "spend_limit": null,
+                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "resources.cpu must be a number between 0.25 and 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "There isn't enough money for this, or the box is at its spend limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "top_up_required",
+                        "message": "Your balance is used up. Your files are kept. Top up at https://app.kookabox.dev/billing"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is at its limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "account_limit",
+                        "message": "In the free preview, an account can have 2 boxes running at once. Pause, stop or delete one first."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Box not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The box or the machine can't do this right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "box_not_running",
+                        "message": "The box is not running."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "payload_too_large",
+                        "message": "The upload is too large."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/snapshots": {
       "get": {
         "operationId": "snapshots_list",
@@ -9701,7 +9990,7 @@
             "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
           },
           "price_per_hour": {
-            "description": "What the box costs an hour while it is running, in Australian dollars. `null` while boxes are free, as they are during the preview.",
+            "description": "What the box costs an hour while it is running, in Australian dollars. A `microvm` box costs 1.5 times as much as a `gvisor` one. `null` while boxes are free, as they are during the preview.",
             "type": [
               "number",
               "null"
@@ -10151,7 +10440,7 @@
                   "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
                 },
                 "price_per_hour": {
-                  "description": "What the box costs an hour while it is running, in Australian dollars. `null` while boxes are free, as they are during the preview.",
+                  "description": "What the box costs an hour while it is running, in Australian dollars. A `microvm` box costs 1.5 times as much as a `gvisor` one. `null` while boxes are free, as they are during the preview.",
                   "type": [
                     "number",
                     "null"
@@ -10699,13 +10988,13 @@
             "type": "object",
             "properties": {
               "cpu": {
-                "description": "vCPUs. Default 1.",
+                "description": "vCPUs. Default 1. More than 4, up to 16, on request: email hello@kookabox.dev first.",
                 "type": "number",
                 "minimum": 0.25,
                 "maximum": 4
               },
               "memory_mb": {
-                "description": "Memory in MB. Default 1024.",
+                "description": "Memory in MB. Default 1024. More than 8192, up to 32768, on request: email hello@kookabox.dev first.",
                 "type": "integer",
                 "minimum": 256,
                 "maximum": 8192
@@ -11811,6 +12100,16 @@
           "object",
           "deleted"
         ]
+      },
+      "CopyBox": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "A name for the copy. Without it: the name of the box, with `-copy` after it.",
+            "type": "string",
+            "maxLength": 200
+          }
+        }
       },
       "SaveSnapshot": {
         "type": "object",

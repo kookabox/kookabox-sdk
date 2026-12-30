@@ -208,6 +208,14 @@ class Box(BoxBase):
         name: a name for you to recognise the snapshot by."""
         return Snapshot(self._http, self._http.json("POST", self._path + "/snapshots", body={"name": name}, timeout=120))
 
+    def copy(self, *, name: str | None = None) -> Box:
+        """Makes a new box that is the same: files, packages, size, settings and secrets. This box can go on running, and stands still while its files are copied.
+
+        Programs aren't copied: the start command runs in the copy, and you start the others there yourself. It can take a minute.
+
+        name: a name for the copy. Without it, the name of this box with "-copy" after it."""
+        return Box(self._http, self._http.json("POST", self._path + "/copy", body={"name": name}, timeout=180))
+
     def delete(self) -> None:
         """Deletes the box and every file in it, for good."""
         self._http.json("DELETE", self._path, timeout=120)

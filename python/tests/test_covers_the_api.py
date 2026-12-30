@@ -40,6 +40,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     assert box.new_preview_key() is box
     assert box.set_network("list", ["a.com"]) is box
     assert box.get_network() == kookabox.NetworkDetails("open", ["text"], [kookabox.RefusedWebsite("text", 1)])
+    assert box.copy(name="a") is not box
     snapshot = box.save_snapshot(name="a")
     assert snapshot.refresh() is snapshot
     assert snapshot.packages == kookabox.SnapshotPackages(["text"], ["text"])
@@ -83,7 +84,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         for key in {"resources", "packages", "repo", "network"} & set(sent):
             assert set(sent[key]) == set(properties[key]["properties"]), key
         checked += 1
-    assert checked == 13
+    assert checked == 14
 
 
 def compare(where: str, hint: Any, schema: Any, wrong: list[str]) -> None:

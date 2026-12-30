@@ -154,6 +154,16 @@ describe("the real API", () => {
     assert.equal((await (await box.programs.start("sleep 1000", { timeoutSeconds: 1 })).wait()).endedBy, "time_limit");
   });
 
+  it("copies the box, with its secrets", async () => {
+    const copy = await box.copy({ name: "sdk-test-twin" });
+    try {
+      assert.deepEqual([copy.name, copy.snapshotId, copy.sleepAfterSeconds], ["sdk-test-twin", null, 600]);
+      assert.notEqual((await copy.run("echo $SDK_TEST")).stdout, "\n");
+    } finally {
+      await copy.delete();
+    }
+  });
+
   it("saves a snapshot, and starts a box from it", async () => {
     const snapshot = await box.saveSnapshot({ name: "sdk-test" });
     let copy: Box | undefined;
