@@ -76,6 +76,8 @@ describe("ssh", { concurrency: 4 }, () => {
     const once = readFileSync(config, "utf8");
     assert.match(once, /^Include kookabox_config\n\nHost work\n  User me\n$/);
     assert.match(readFileSync(join(home, ".ssh", "kookabox_config"), "utf8"), /^Host \*\.kookabox\n  User sandbox\n  ProxyCommand .* ssh-proxy %n$/m);
+    // Windows' own ssh knows this name too. With NUL, the one of Git Bash makes a file called NUL.
+    assert.match(readFileSync(join(home, ".ssh", "kookabox_config"), "utf8"), /UserKnownHostsFile \/dev\/null\n/);
     assert.equal((await kookabox(["ssh", "--setup"], { home })).code, 0);
     assert.equal(readFileSync(config, "utf8"), once);
   });

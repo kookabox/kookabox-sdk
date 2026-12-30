@@ -22,7 +22,7 @@ const settings = (): [string, string][] => [
   ["User", "sandbox"],
   ["ProxyCommand", word(process.execPath) + " " + word(main()) + " ssh-proxy %n"],
   ["StrictHostKeyChecking", "no"],
-  ["UserKnownHostsFile", process.platform === "win32" ? "NUL" : "/dev/null"],
+  ["UserKnownHostsFile", "/dev/null"],
   ["LogLevel", "ERROR"],
 ];
 
