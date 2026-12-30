@@ -169,6 +169,23 @@ async function newBox(kooka: KookaBox, call: Call): Promise<CreateBoxOptions> {
   };
 }
 
+function repoOf({ text }: Call): CreateBoxOptions["repo"] {
+  if (text.repo === undefined) {
+    if (text.branch !== undefined) throw new UsageError("--branch needs --repo");
+    return undefined;
+  }
+  const name = text.repo.replace(/^https:\/\/github\.com\//, "").replace(/(\.git)?\/?$/, "");
+  if (!/^[^/\s]+\/[^/\s]+$/.test(name)) throw new UsageError("Say the repo as owner/name, such as --repo octocat/Hello-World");
+  return { name, branch: text.branch };
+}
+
+/** What became of the programs of a paused or sleeping box. */
+function programsOf({ status, programsSaved }: Box): string {
+  if (status !== "paused" && status !== "sleeping") return "";
+  if (programsSaved) return ". Its programs are saved, and only its disk costs";
+  return status === "paused" ? ". There was no room to save its programs, so it costs like a running box" : ". Its programs have ended";
+}
+
 /** The longest that one command may take. */
 const LONGEST = 900;
 
@@ -224,13 +241,14 @@ async function show(box: Box, asJson: boolean): Promise<void> {
   const lines: [string, string | false | null | undefined][] = [
     ["Name", box.name ?? "-"],
     ["Id", box.id],
-    ["Status", box.status + (box.stoppedFor ? ": " + why[box.stoppedFor] : "")],
+    ["Status", box.status + (box.stoppedFor ? ": " + why[box.stoppedFor] : "") + programsOf(box)],
     ["Made", ago(box.createdAt)],
     ["Image", box.image + (box.imageVersion ? " " + box.imageVersion : "")],
     ["Snapshot", box.snapshotId],
     ["Size", r.cpu + " vCPU, " + r.memoryMb + " MB memory" + (r.diskMb === null ? "" : ", " + r.diskMb + " MB disk")],
     ["Labels", Object.entries(box.metadata).map(([name, value]) => name + "=" + value).join(", ")],
     ["Packages", p && [...p.npm, ...p.pip].join(", ") + " (" + p.status + (p.error ? ": " + p.error : "") + ")"],
+    ["GitHub repo", box.repo && box.repo.name + (box.repo.branch ? ", " + box.repo.branch : "") + " (" + box.repo.status + (box.repo.error ? ": " + box.repo.error : "") + ")"],
     ["Start command", s && s.command + (s.status ? " (" + s.status + (s.error ? ": " + s.error : "") + ")" : "")],
     ["Sleeps", box.sleepAfterSeconds !== null && "after " + box.sleepAfterSeconds + " seconds without use" + (box.wakeOnVisit ? ", and a visitor can wake it" : "")],
     ["Time limit", box.timeoutSeconds !== null && box.timeoutSeconds + " seconds, then " + box.onTimeout + (box.expiresAt ? " (" + count(Math.max(0, Math.round((box.expiresAt - Date.now() / 1000) / 60)), "minute") + " left)" : "")],
@@ -342,10 +360,12 @@ and switch with: kookabox account <team>`,
   },
   create: {
     use: "[options]", does: "Make a box", words: [0, 0],
-    options: { ...NEW_BOX, name: "text", label: "each", sleep: "number", start: "text", wake: "flag", "time-limit": "number", "delete-after": "number", "spend-limit": "number", private: "flag", json: "flag" },
+    options: { ...NEW_BOX, repo: "text", branch: "text", name: "text", label: "each", sleep: "number", start: "text", wake: "flag", "time-limit": "number", "delete-after": "number", "spend-limit": "number", private: "flag", json: "flag" },
     help: `  --name <name>          so that you can say which one you mean
   --label <name=value>   a label of your own. Can be given more than once
 ${NEW_BOX_HELP}
+  --repo <owner/name>    a public GitHub repo to download into /workspace
+  --branch <name>        with --repo: this branch or tag, instead of the main one
   --sleep <seconds>      sleep after this long without use, from 60, or from 300 with --wake.
                          0 is never. Without it, most new boxes sleep after 900
   --start <command>      runs each time the box starts, such as "npm start"
@@ -359,13 +379,19 @@ ${NEW_BOX_HELP}
       const { text, number, flag } = call;
       const limit = oneOf(given(call), "time-limit", "delete-after");
       const kooka = connect();
-      const box = await kooka.boxes.create({ ...(await newBox(kooka, call)), name: text.name, metadata: labelsOf(call), sleepAfterSeconds: number.sleep, startCommand: text.start, wakeOnVisit: flag.has("wake") || undefined, timeoutSeconds: limit ? number[limit] : undefined, onTimeout: limit === "delete-after" ? "delete" : undefined, spendLimit: number["spend-limit"], privatePreviews: flag.has("private") || undefined });
+      const box = await kooka.boxes.create({ ...(await newBox(kooka, call)), repo: repoOf(call), name: text.name, metadata: labelsOf(call), sleepAfterSeconds: number.sleep, startCommand: text.start, wakeOnVisit: flag.has("wake") || undefined, timeoutSeconds: limit ? number[limit] : undefined, onTimeout: limit === "delete-after" ? "delete" : undefined, spendLimit: number["spend-limit"], privatePreviews: flag.has("private") || undefined });
       for (const warning of box.warnings ?? []) say(warning);
       if (!flag.has("json")) say("Made " + titleOf(box) + ".");
       if (box.packages) {
         say("Installing packages…");
         await box.waitForPackages({ signal: call.signal }).catch((err) => {
           throw err instanceof KookaBoxError && err.code === "packages_failed" ? new Problem("The box is there, but its packages couldn't be installed: " + err.message) : err;
+        });
+      }
+      if (box.repo) {
+        say("Downloading " + box.repo.name + "…");
+        await box.waitForRepo({ signal: call.signal }).catch((err) => {
+          throw err instanceof KookaBoxError && err.code === "repo_failed" ? new Problem("The box is there, but its repo couldn't be downloaded: " + err.message) : err;
         });
       }
       if (flag.has("json")) json(plain(box));
@@ -525,8 +551,8 @@ Files that are there already are replaced. Links that lead out of a folder aren'
     run: async ({ words }) => each(words, async (box) => (await box.stop(), "Stopped")),
   },
   pause: {
-    use: "<box>…", does: "Freeze a box, with its programs in memory", words: [1, 50],
-    run: async ({ words }) => each(words, async (box) => (await box.pause(), "Paused")),
+    use: "<box>…", does: "Freeze a box and save its programs", words: [1, 50],
+    run: async ({ words }) => each(words, async (box) => (await box.pause(), box.programsSaved ? "Paused, with its programs saved:" : "Paused, but at the price of a running box, as there was no room to save its programs:")),
   },
   resume: {
     use: "<box>…", does: "Go on with a paused box", words: [1, 50],

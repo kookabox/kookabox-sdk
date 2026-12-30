@@ -17,13 +17,12 @@ const LEFT_OUT: Record<string, string> = {
   programs_input: "`shell` is better for typing something",
 };
 /** Fields of a body that no option sets. */
-// repo: in the next version, which needs TypeScript 0.2.7 from npm.
-const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"], CreateBox: ["repo"] };
+const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"] };
 
 const COMMANDS = `
 ls
 show text
-create --name a --label k=v --image base --snapshot text --npm x --pip y --cpu 1 --memory 1024 --disk 1024 --delete-after 60 --sleep 300 --start c --wake --private --allow a.com --secret MY_KEY --protect MY_KEY=a.com,b.com --spend-limit 1
+create --name a --label k=v --image base --snapshot text --npm x --pip y --repo a/b --branch c --cpu 1 --memory 1024 --disk 1024 --delete-after 60 --sleep 300 --start c --wake --private --allow a.com --secret MY_KEY --protect MY_KEY=a.com,b.com --spend-limit 1
 set text --sleep 600 --wake --start c --delete-after 60 --spend-limit 1 --allow a.com --private --secret MY_KEY --protect MY_KEY=a.com --remove-secret OLD
 set text --new-link
 set text --sleep off --start off --time-limit off --spend-limit off
@@ -65,6 +64,7 @@ describe("this tool and the API", () => {
       const json = sample(content["application/json"].schema);
       // What the tool waits for has happened when it asks again.
       if (json.packages?.status) json.packages.status = method === "POST" ? "installing" : "installed";
+      if (json.repo?.status) json.repo.status = method === "POST" ? "downloading" : "ready";
       if (json.object === "snapshot") json.status = method === "POST" ? "saving" : "ready";
       if (json.object === "program" && killed) json.status = "ended";
       return { json };
