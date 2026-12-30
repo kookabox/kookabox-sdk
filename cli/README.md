@@ -18,6 +18,7 @@ In more than one team? A key belongs to one of them. Run `kookabox login` once f
 ```bash
 kookabox create --name demo             # a new box
 kookabox create --repo octocat/Hello-World   # or one with a public GitHub repo in it
+kookabox create --full-linux           # or one where sudo, apt and Docker work
 kookabox run demo -- npm test           # a command, with live output and its exit code
 kookabox shell demo                     # a terminal in the box
 kookabox cp ./site demo:site            # files and folders, both ways

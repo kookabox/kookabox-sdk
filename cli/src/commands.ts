@@ -24,10 +24,11 @@ export type Command = {
 };
 
 const NEW_BOX: Options = {
-  image: "text", snapshot: "text", cpu: "number", memory: "number", disk: "number", npm: "list", pip: "list", secret: "list", protect: "each", allow: "list", "no-internet": "flag",
+  image: "text", snapshot: "text", cpu: "number", memory: "number", disk: "number", npm: "list", pip: "list", secret: "list", protect: "each", allow: "list", "no-internet": "flag", "full-linux": "flag",
 };
 const NEW_BOX_HELP = `  --image <name>         what it starts from, such as browser. Default: base
   --snapshot <id>        or start from a snapshot: its id or name
+  --full-linux           a box with a Linux kernel of its own, where sudo, apt and Docker work
   --cpu <number>         how many vCPUs
   --memory <MB>          memory
   --disk <MB>            disk
@@ -159,9 +160,10 @@ async function change(call: Call): Promise<void> {
 const dollars = (amount: number | null): string => "A$" + (amount ?? 0).toFixed(2);
 
 async function newBox(kooka: KookaBox, call: Call): Promise<CreateBoxOptions> {
-  const { text, number, list } = call, network = networkOf(call), secrets = secretsOf(call);
+  const { text, number, list, flag } = call, network = networkOf(call), secrets = secretsOf(call);
   return {
     image: text.image,
+    isolation: flag.has("full-linux") ? "microvm" : undefined,
     snapshot: text.snapshot && (await find(await kooka.snapshots.list(), text.snapshot, "snapshots")).id,
     cpu: number.cpu, memoryMb: number.memory, diskMb: number.disk,
     packages: list.npm || list.pip ? { npm: list.npm, pip: list.pip } : undefined,
@@ -244,6 +246,7 @@ async function show(box: Box, asJson: boolean): Promise<void> {
     ["Status", box.status + (box.stoppedFor ? ": " + why[box.stoppedFor] : "") + programsOf(box)],
     ["Made", ago(box.createdAt)],
     ["Image", box.image + (box.imageVersion ? " " + box.imageVersion : "")],
+    ["Kind", box.isolation === "microvm" ? "Full Linux" : "Light"],
     ["Snapshot", box.snapshotId],
     ["Size", r.cpu + " vCPU, " + r.memoryMb + " MB memory" + (r.diskMb === null ? "" : ", " + r.diskMb + " MB disk")],
     ["Labels", Object.entries(box.metadata).map(([name, value]) => name + "=" + value).join(", ")],
