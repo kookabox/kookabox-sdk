@@ -104,6 +104,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -190,7 +191,7 @@
                     "value": {
                       "error": {
                         "code": "account_limit",
-                        "message": "In the free preview, an account can have 2 boxes running or paused at once. Stop or delete one first."
+                        "message": "In the free preview, an account can have 2 boxes running at once. Pause, stop or delete one first."
                       }
                     }
                   }
@@ -342,6 +343,7 @@
                           "image_version": "2026-12-21",
                           "snapshot_id": null,
                           "packages": null,
+                          "repo": null,
                           "created_at": 1797750000,
                           "timeout_seconds": null,
                           "on_timeout": null,
@@ -494,6 +496,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -813,6 +816,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -879,7 +883,7 @@
                     "value": {
                       "error": {
                         "code": "account_limit",
-                        "message": "In the free preview, an account can have 2 boxes running or paused at once. Stop or delete one first."
+                        "message": "In the free preview, an account can have 2 boxes running at once. Pause, stop or delete one first."
                       }
                     }
                   }
@@ -1043,6 +1047,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -1187,12 +1192,12 @@
           "Boxes"
         ],
         "summary": "Pause a box",
-        "description": "Freezes a running box with its programs in memory. A paused box still counts towards your limits.",
+        "description": "Freezes a running box and saves its programs, so only its disk costs and it doesn't count as running. `programs_saved` says so. It is `false` when the server had no room for them: then the box still counts and costs like a running one.",
         "x-mint": {
           "href": "/api-reference/boxes/pause",
           "metadata": {
             "sidebarTitle": "Pause a box",
-            "description": "Freezes a running box with its programs in memory. A paused box still counts towards your limits."
+            "description": "Freezes a running box and saves its programs, so only its disk costs and it doesn't count as running. `programs_saved` says so. It is `false` when the server had no room for them: then the box still counts and costs like a running one."
           }
         },
         "parameters": [
@@ -1233,6 +1238,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -1240,7 +1246,8 @@
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
-                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
+                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/",
+                      "programs_saved": true
                     }
                   }
                 }
@@ -1423,6 +1430,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -1650,6 +1658,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": 3600,
                       "on_timeout": "stop",
@@ -1878,6 +1887,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -2085,6 +2095,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -2293,6 +2304,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -2481,6 +2493,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -2715,6 +2728,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -2906,6 +2920,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -2978,7 +2993,7 @@
                     "value": {
                       "error": {
                         "code": "account_limit",
-                        "message": "In the free preview, an account can have 2 boxes running or paused at once. Stop or delete one first."
+                        "message": "In the free preview, an account can have 2 boxes running at once. Pause, stop or delete one first."
                       }
                     }
                   }
@@ -3549,7 +3564,7 @@
                     "value": {
                       "error": {
                         "code": "account_limit",
-                        "message": "In the free preview, an account can have 2 boxes running or paused at once. Stop or delete one first."
+                        "message": "In the free preview, an account can have 2 boxes running at once. Pause, stop or delete one first."
                       }
                     }
                   }
@@ -3750,7 +3765,7 @@
                     "value": {
                       "error": {
                         "code": "account_limit",
-                        "message": "In the free preview, an account can have 2 boxes running or paused at once. Stop or delete one first."
+                        "message": "In the free preview, an account can have 2 boxes running at once. Pause, stop or delete one first."
                       }
                     }
                   }
@@ -3848,12 +3863,12 @@
           "Boxes"
         ],
         "summary": "Set auto sleep",
-        "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its start command then runs again.\n\nWith `wake_on_visit`, a visitor of the sleeping box sees a page with a Start button. Opening the page alone doesn't wake the box. A webhook can't press a button, so a box that receives them shouldn't sleep.",
+        "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, and usually its programs, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its programs go on. If `programs_saved` is `false` while it sleeps, they have ended, and its start command runs again.\n\nWith `wake_on_visit`, a visitor of the sleeping box sees a page with a Start button. Opening the page alone doesn't wake the box. A webhook can't press a button, so a box that receives them shouldn't sleep.",
         "x-mint": {
           "href": "/api-reference/auto-start/set-sleep",
           "metadata": {
             "sidebarTitle": "Set auto sleep",
-            "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its start command then runs again."
+            "description": "Puts the box to sleep when nobody has used it for `sleep_after_seconds`. Its files are kept, and usually its programs, and you only pay for disk. Running a command, moving a file or opening a shell wakes it, and its programs go on. If `programs_saved` is `false` while it sleeps, they have ended, and its start command runs again."
           },
           "content": "With `wake_on_visit`, a visitor of the sleeping box sees a page with a Start button. Opening the page alone doesn't wake the box. A webhook can't press a button, so a box that receives them shouldn't sleep."
         },
@@ -3913,6 +3928,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -4150,6 +4166,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -4361,6 +4378,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -4774,6 +4792,7 @@
                       "image_version": "2026-12-21",
                       "snapshot_id": null,
                       "packages": null,
+                      "repo": null,
                       "created_at": 1797750000,
                       "timeout_seconds": null,
                       "on_timeout": null,
@@ -6007,12 +6026,12 @@
           "Programs"
         ],
         "summary": "Start a program",
-        "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops or falls asleep. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running).\n\nA box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake.",
+        "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running).\n\nA box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake.",
         "x-mint": {
           "href": "/api-reference/programs/start",
           "metadata": {
             "sidebarTitle": "Start a program",
-            "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops or falls asleep. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running)."
+            "description": "Starts a program in the background and answers at once. The program doesn't depend on a connection. It runs until it ends, you stop it, or its box stops. Then it doesn't come back by itself: for that, give the box a [start command](/guides/keep-an-app-running)."
           },
           "content": "A box can run 8 programs at a time. This call wakes a sleeping box. A quiet program doesn't keep a box awake."
         },
@@ -9398,7 +9417,7 @@
               "blocked",
               "unreachable"
             ],
-            "description": "`paused` keeps programs frozen in memory. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept and its programs have ended."
+            "description": "`paused` keeps programs as they were. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept, and its programs too when `programs_saved` is `true`."
           },
           "name": {
             "type": [
@@ -9504,6 +9523,51 @@
             ],
             "description": "The packages you asked for when you created the box, or `null`. Packages added later aren't listed."
           },
+          "repo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "description": "The branch or tag you asked for, or `null` for the repo's main branch.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "downloading",
+                      "ready",
+                      "failed"
+                    ],
+                    "description": "The box already works while this is `downloading`."
+                  },
+                  "error": {
+                    "description": "Why the download failed. The box still exists.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "branch",
+                  "status",
+                  "error"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The GitHub repo you asked for when you created the box, or `null`. It is downloaded once, so later changes on GitHub don't arrive by themselves."
+          },
           "created_at": {
             "type": "integer",
             "minimum": 0,
@@ -9555,6 +9619,10 @@
           "wake_on_visit": {
             "type": "boolean",
             "description": "Whether a visitor can wake the box with a Start button while it sleeps."
+          },
+          "programs_saved": {
+            "type": "boolean",
+            "description": "`true` while the box is paused or asleep and its programs are saved, so they go on where they were. The box then only costs disk and doesn't count as running."
           },
           "start_command": {
             "anyOf": [
@@ -9625,7 +9693,7 @@
             "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
           },
           "price_per_hour": {
-            "description": "What the box costs an hour while it is running or paused, in Australian dollars. `null` while boxes are free, as they are during the preview.",
+            "description": "What the box costs an hour while it is running, in Australian dollars. `null` while boxes are free, as they are during the preview.",
             "type": [
               "number",
               "null"
@@ -9740,6 +9808,7 @@
           "image_version",
           "snapshot_id",
           "packages",
+          "repo",
           "created_at",
           "timeout_seconds",
           "on_timeout",
@@ -9747,6 +9816,7 @@
           "sleep_after_seconds",
           "slept_at",
           "wake_on_visit",
+          "programs_saved",
           "start_command",
           "stopped_for",
           "price_per_hour",
@@ -9788,7 +9858,7 @@
                     "blocked",
                     "unreachable"
                   ],
-                  "description": "`paused` keeps programs frozen in memory. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept and its programs have ended."
+                  "description": "`paused` keeps programs as they were. `stopped` ends them and keeps the files. `blocked` means we stopped the box because of misuse: email abuse@kookabox.dev. `unreachable` means the server the box is on doesn't answer right now. The box still exists: try again shortly. `sleeping`: nobody used the box for its `sleep_after_seconds`. Its files are kept, and its programs too when `programs_saved` is `true`."
                 },
                 "name": {
                   "type": [
@@ -9894,6 +9964,51 @@
                   ],
                   "description": "The packages you asked for when you created the box, or `null`. Packages added later aren't listed."
                 },
+                "repo": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "description": "The branch or tag you asked for, or `null` for the repo's main branch.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "downloading",
+                            "ready",
+                            "failed"
+                          ],
+                          "description": "The box already works while this is `downloading`."
+                        },
+                        "error": {
+                          "description": "Why the download failed. The box still exists.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "branch",
+                        "status",
+                        "error"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The GitHub repo you asked for when you created the box, or `null`. It is downloaded once, so later changes on GitHub don't arrive by themselves."
+                },
                 "created_at": {
                   "type": "integer",
                   "minimum": 0,
@@ -9945,6 +10060,10 @@
                 "wake_on_visit": {
                   "type": "boolean",
                   "description": "Whether a visitor can wake the box with a Start button while it sleeps."
+                },
+                "programs_saved": {
+                  "type": "boolean",
+                  "description": "`true` while the box is paused or asleep and its programs are saved, so they go on where they were. The box then only costs disk and doesn't count as running."
                 },
                 "start_command": {
                   "anyOf": [
@@ -10015,7 +10134,7 @@
                   "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
                 },
                 "price_per_hour": {
-                  "description": "What the box costs an hour while it is running or paused, in Australian dollars. `null` while boxes are free, as they are during the preview.",
+                  "description": "What the box costs an hour while it is running, in Australian dollars. `null` while boxes are free, as they are during the preview.",
                   "type": [
                     "number",
                     "null"
@@ -10130,6 +10249,7 @@
                 "image_version",
                 "snapshot_id",
                 "packages",
+                "repo",
                 "created_at",
                 "timeout_seconds",
                 "on_timeout",
@@ -10137,6 +10257,7 @@
                 "sleep_after_seconds",
                 "slept_at",
                 "wake_on_visit",
+                "programs_saved",
                 "start_command",
                 "stopped_for",
                 "price_per_hour",
@@ -10528,6 +10649,25 @@
               }
             }
           },
+          "repo": {
+            "description": "Optional. A public GitHub repo to download into `/workspace` once the box runs, after the packages and without its history. The box is returned at once; its `repo.status` says when the files are there. Not with `snapshot`.",
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,99}\\/(?!\\.{1,2}$)[A-Za-z0-9._-]{1,100}$",
+                "description": "The repo on GitHub, as `owner/name`. It must be public."
+              },
+              "branch": {
+                "description": "A branch or tag. Without it: the repo's main branch.",
+                "type": "string",
+                "pattern": "^(?!.*(\\.\\.|\\/\\/))[A-Za-z0-9_][A-Za-z0-9_./@+#-]{0,199}$"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          },
           "resources": {
             "description": "The size of the box. In the free preview, a box can have up to 1 vCPU, 2048 MB of memory and 5120 MB of disk.",
             "type": "object",
@@ -10573,7 +10713,7 @@
             "maximum": 86400
           },
           "start_command": {
-            "description": "Optional. A command the box runs each time it starts, such as `npm start`, in `/workspace`. After a crash it runs again. With `packages`, it waits until they are installed. Anyone who can see the box can read it, so put keys in `secrets` instead. An empty text is none, for a box from a snapshot that has one.",
+            "description": "Optional. A command the box runs each time it starts, such as `npm start`, in `/workspace`. After a crash it runs again. With `packages` or `repo`, it waits until they are there. Anyone who can see the box can read it, so put keys in `secrets` instead. An empty text is none, for a box from a snapshot that has one.",
             "type": "string",
             "maxLength": 4096
           },
@@ -10582,11 +10722,11 @@
             "type": "boolean"
           },
           "private_previews": {
-            "description": "Optional. Make the preview links private from the start: only visitors with the box's `preview_key` can open them.",
+            "description": "Optional. Make the preview links private from the start: only visitors with the box's `preview_key` can open them. A box from the `desktop` image has private links unless you send `false`: whoever opens its screen controls the browser there.",
             "type": "boolean"
           },
           "network": {
-            "description": "Optional. Limit which sites the box can connect to, from the start. With `packages`, add `packages` to the list.",
+            "description": "Optional. Limit which sites the box can connect to, from the start. With `packages`, add `packages` to the list, and with `repo` add `github.com`.",
             "type": "object",
             "properties": {
               "mode": {

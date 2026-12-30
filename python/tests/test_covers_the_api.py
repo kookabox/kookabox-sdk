@@ -26,7 +26,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     api = fake()
     kooka = sdk.KookaBox("kb_live_test", base_url=api.url)
     box = kooka.boxes.create(
-        name="a", metadata={"my_key": "b"}, image="base", snapshot="snap_0123456789ab", packages={"npm": ["x"], "pip": ["y"]}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
+        name="a", metadata={"my_key": "b"}, image="base", snapshot="snap_0123456789ab", packages={"npm": ["x"], "pip": ["y"]}, repo={"name": "a/b", "branch": "c"}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
         on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, network={"mode": "list", "allow": ["a.com"]}, secrets={"MY_KEY": "d"}, protected_sites={"MY_KEY": ["a.com"]}, spend_limit=1,
     )
     assert box.metadata == {"my_label": "x"}
@@ -80,7 +80,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         sent = {k: v for s in api.seen if s.method == method and s.path == re.sub(r"\{\w+\}", "text", path) for k, v in json.loads(s.body).items()}
         properties = schemas[ref]["properties"]
         assert set(sent) == set(properties), ref
-        for key in {"resources", "packages", "network"} & set(sent):
+        for key in {"resources", "packages", "repo", "network"} & set(sent):
             assert set(sent[key]) == set(properties[key]["properties"]), key
         checked += 1
     assert checked == 13

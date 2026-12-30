@@ -42,7 +42,7 @@ If you stop waiting, with `signal`, or if the connection is lost, the command is
 
 ## Programs in the background
 
-A program doesn't need a connection. It runs until it ends, you stop it, or the box stops or falls asleep.
+A program doesn't need a connection. It runs until it ends, you stop it, or the box stops.
 
 ```ts
 const server = await box.programs.start("npm run dev");

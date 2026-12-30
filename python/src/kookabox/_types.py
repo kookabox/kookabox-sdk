@@ -34,6 +34,22 @@ class Packages:
     error: str | None
 
 
+class _RepoName(TypedDict):
+    name: str
+
+
+class RepoToDownload(_RepoName, total=False):
+    branch: str
+
+
+@dataclass(frozen=True)
+class Repo:
+    name: str
+    branch: str | None
+    status: Literal["downloading", "ready", "failed"]
+    error: str | None
+
+
 @dataclass(frozen=True)
 class StartCommand:
     command: str
@@ -122,7 +138,7 @@ class BoxData:
 
     id: str
     status: BoxStatus
-    """`paused` keeps programs frozen in memory. `stopped` and `sleeping` end them and keep the files."""
+    """`stopped` ends programs and keeps the files. `paused` and `sleeping` usually keep the programs too: see `programs_saved`."""
     name: str | None
     metadata: dict[str, str]
     resources: Resources
@@ -131,6 +147,8 @@ class BoxData:
     snapshot_id: str | None
     """The snapshot it was made from."""
     packages: Packages | None
+    repo: Repo | None
+    """The GitHub repo from `create()`. The box works while it is still `downloading`."""
     created_at: int
     """In Unix seconds, like every time here."""
     timeout_seconds: int | None
@@ -139,6 +157,9 @@ class BoxData:
     sleep_after_seconds: int | None
     slept_at: int | None
     wake_on_visit: bool
+    programs_saved: bool
+    """True while the box is paused or asleep and its programs are saved. They go on where they were, and until then only disk costs.
+    False on a paused box: its server had no room for them, so it costs like a running one. On a sleeping box: they have ended."""
     start_command: StartCommand | None
     stopped_for: StoppedFor | None
     """Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part.
@@ -189,7 +210,7 @@ class ProgramData:
     exit_code: int | None
     """None while it runs, and when its box ended it."""
     ended_by: Literal["itself", "stop", "time_limit", "box"] | None
-    """`box`: the box stopped, fell asleep or went down."""
+    """`box`: the box stopped or went down."""
     started_at: int
     ended_at: int | None
 

@@ -195,6 +195,16 @@ describe("a box", () => {
     await assert.rejects((await kooka.boxes.get("a")).waitForPackages({ timeoutSeconds: 0 }), fails("timeout"));
   });
 
+  it("waits for a repo", async () => {
+    const repo = (status: string, error: string | null = null) => boxWith({ repo: { name: "a/b", branch: null, status, error } });
+    const fake = await fakeApi(repo("downloading"), repo("ready"), repo("failed", "No such repo."), repo("downloading"));
+    const kooka = open(fake.url);
+    assert.equal((await (await kooka.boxes.create({ repo: { name: "a/b" } })).waitForRepo()).repo!.status, "ready");
+    assert.deepEqual(JSON.parse(fake.seen[0]!.body as string).repo, { name: "a/b" });
+    await assert.rejects((await kooka.boxes.get("a")).waitForRepo(), /No such repo/);
+    await assert.rejects((await kooka.boxes.get("a")).waitForRepo({ timeoutSeconds: 0 }), fails("timeout"));
+  });
+
   it("sends files as they are", async () => {
     const fake = await fakeApi();
     const box = await open(fake.url).boxes.get("a");

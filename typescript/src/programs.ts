@@ -17,7 +17,7 @@ export class BoxPrograms {
   }
 
   /**
-   * Starts a program in the background and returns at once. It runs until it ends, you stop it, or the box stops or falls asleep.
+   * Starts a program in the background and returns at once. It runs until it ends, you stop it, or the box stops.
    * A quiet program doesn't keep a box awake.
    */
   async start(command: string, options: StartProgramOptions & CallOptions = {}): Promise<Program> {

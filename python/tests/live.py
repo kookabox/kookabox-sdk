@@ -34,7 +34,7 @@ def kooka(sdk: Any) -> Iterator[Any]:
 
 @pytest.fixture(scope="module")
 def box(kooka: Any) -> Iterator[Any]:
-    box = kooka.boxes.create(name="sdk-test", metadata={"made_by": "sdk test"}, cpu=0.25, memory_mb=256, sleep_after_seconds=900, secrets={"SDK_TEST": "s3"})
+    box = kooka.boxes.create(name="sdk-test", metadata={"made_by": "sdk test"}, cpu=0.25, memory_mb=256, repo={"name": "octocat/Hello-World"}, sleep_after_seconds=900, secrets={"SDK_TEST": "s3"})
     yield box
     box.delete()
 
@@ -204,14 +204,22 @@ def test_saves_a_snapshot_and_starts_a_box_from_it(kooka: Any, box: Any) -> None
     assert err.value.code == "not_found"
 
 
+def test_gets_a_github_repo(box: Any) -> None:
+    box.wait_for_repo(timeout_seconds=60)
+    assert (box.repo.name, box.repo.status) == ("octocat/Hello-World", "ready")
+    assert "README" in box.run("find /workspace -name README").stdout
+
+
 def test_lists_pauses_stops_and_starts(kooka: Any, box: Any) -> None:
     assert box.id in [b.id for b in kooka.boxes.list()]
     assert kooka.boxes.get(box.id).name == "sdk-test"
     assert "base" in [i.name for i in kooka.images.list()]
     assert kooka.images.get("base").name == "base"
     assert kooka.balance().currency == "aud"
-    assert box.pause().status == "paused"
-    assert box.resume().status == "running"
+    program = box.programs.start("sleep 500")
+    assert (box.pause().status, box.programs_saved) == ("paused", True)
+    assert (box.resume().status, box.programs_saved) == ("running", False)
+    assert box.programs.get(program.id).status == "running"
     assert box.stop().status == "stopped"
     assert box.start().status == "running"
     assert box.files.read("/workspace/h.txt") == "h\u00e9llo\n"

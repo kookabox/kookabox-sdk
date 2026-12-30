@@ -234,6 +234,21 @@ def test_waits_for_packages(fake: Any, client: Any) -> None:
     assert client(fake(box_with(packages=None)).url).boxes.create().wait_for_packages().packages is None
 
 
+def test_waits_for_a_repo(fake: Any, client: Any) -> None:
+    def repo(status: str, error: str | None = None) -> Any:
+        return box_with(repo={"name": "a/b", "branch": None, "status": status, "error": error})
+
+    api = fake(repo("downloading"), repo("ready"))
+    box = client(api.url).boxes.create(repo={"name": "a/b"})
+    assert json.loads(api.seen[0].body)["repo"] == {"name": "a/b"}
+    assert box.wait_for_repo() is box
+    assert box.repo.status == "ready"
+    with Fails("repo_failed"):
+        client(fake(repo("failed", "No such repo")).url).boxes.create().wait_for_repo()
+    with Fails("timeout"):
+        client(fake(repo("downloading")).url).boxes.create().wait_for_repo(timeout_seconds=0)
+
+
 def test_sends_files_as_they_are(fake: Any, tmp_path: Any, client: Any) -> None:
     raw = bytes(range(256)) * 1000
     path = tmp_path / "a.bin"

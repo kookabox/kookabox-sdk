@@ -10,7 +10,7 @@ from ._async_box import AsyncBox
 from ._async_snapshots import AsyncSnapshots
 from ._client import create_body, key_and_address
 from ._http import AsyncHttp
-from ._types import Balance, Image, NetworkToSet, OnTimeout, PackagesToInstall, read
+from ._types import Balance, Image, NetworkToSet, OnTimeout, PackagesToInstall, RepoToDownload, read
 
 
 class AsyncKookaBox:
@@ -53,6 +53,7 @@ class AsyncBoxes:
         image: str | None = None,
         snapshot: str | None = None,
         packages: PackagesToInstall | None = None,
+        repo: RepoToDownload | None = None,
         cpu: float | None = None,
         memory_mb: int | None = None,
         disk_mb: int | None = None,
@@ -75,11 +76,13 @@ class AsyncBoxes:
         snapshot: the id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections
             that were saved, unless you give others: `start_command=""` and `sleep_after_seconds=0` are for none. Secrets aren't in it: give them again.
         packages: `{"npm": [...], "pip": [...]}`, installed in the background once the box runs: see `box.wait_for_packages()`.
+        repo: a public GitHub repo to download into `/workspace`, as `{"name": "owner/name"}`, in the background: see `box.wait_for_repo()`.
+            `branch` is a branch or tag. Not with `snapshot`.
         cpu: vCPUs.
         timeout_seconds: end the box after this long, whatever it is doing.
         on_timeout: what happens then. `stop` keeps the files. Default: `stop`.
         sleep_after_seconds: put the box to sleep after this long without use, from 60, or from 300 with `wake_on_visit`. Its files are
-            kept, its programs end. A program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep
+            kept, and usually its programs. A program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep
             after 900, but not on a monthly plan.
         start_command: runs each time the box starts, such as `npm start`.
         wake_on_visit: let visitors of a preview link wake the box with a Start button. Needs `sleep_after_seconds` and `start_command`.
@@ -91,7 +94,7 @@ class AsyncBoxes:
         spend_limit: the most this box may cost in its whole life, in Australian dollars.
         """
         body = create_body(
-            name=name, metadata=metadata, image=image, snapshot=snapshot, packages=packages, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
+            name=name, metadata=metadata, image=image, snapshot=snapshot, packages=packages, repo=repo, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
             on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit,
             private_previews=private_previews, network=network, secrets=secrets, protected_sites=protected_sites, spend_limit=spend_limit,
         )
