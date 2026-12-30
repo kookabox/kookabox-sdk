@@ -12,6 +12,7 @@ BoxStatus = Literal["running", "paused", "sleeping", "stopped", "blocked", "unre
 OnTimeout = Literal["stop", "delete"]
 StoppedFor = Literal["memory", "balance", "spend_limit"]
 NetworkMode = Literal["open", "list", "none"]
+Isolation = Literal["gvisor", "microvm"]
 
 
 class PackagesToInstall(TypedDict, total=False):
@@ -120,6 +121,8 @@ class SnapshotData:
     """The box it was made from. That box may be gone by now."""
     image: str
     image_version: str | None
+    isolation: Isolation
+    """New boxes from it are of this kind."""
     start_command: str | None
     sleep_after_seconds: int | None
     wake_on_visit: bool
@@ -144,6 +147,8 @@ class BoxData:
     resources: Resources
     image: str
     image_version: str | None
+    isolation: Isolation
+    """The kind of box: `gvisor` is a Light box, `microvm` a Full Linux box with a kernel of its own."""
     snapshot_id: str | None
     """The snapshot it was made from."""
     packages: Packages | None

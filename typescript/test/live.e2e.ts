@@ -31,6 +31,16 @@ describe("the real API", () => {
     assert.match((await box.run("find /workspace -name README")).stdout, /README/);
   });
 
+  it("makes a Full Linux box", async () => {
+    assert.equal(box.isolation, "gvisor");
+    const full = await kooka.boxes.create({ name: "sdk-test-full", isolation: "microvm", cpu: 0.5, memoryMb: 512, timeoutSeconds: 300, onTimeout: "delete" });
+    try {
+      assert.deepEqual([full.isolation, (await full.run("sudo id -u")).stdout], ["microvm", "0\n"]);
+    } finally {
+      await full.delete();
+    }
+  });
+
   it("keeps files, text and bytes", async () => {
     const bytes = new Uint8Array(100_000).map((_, i) => i * 7);
     assert.equal((await box.files.write("/workspace/a/b & c.bin", bytes)).size, bytes.length);

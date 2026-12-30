@@ -204,6 +204,15 @@ def test_saves_a_snapshot_and_starts_a_box_from_it(kooka: Any, box: Any) -> None
     assert err.value.code == "not_found"
 
 
+def test_makes_a_full_linux_box(kooka: Any, box: Any) -> None:
+    assert box.isolation == "gvisor"
+    full = kooka.boxes.create(name="sdk-test-full", isolation="microvm", cpu=0.5, memory_mb=512, timeout_seconds=300, on_timeout="delete")
+    try:
+        assert (full.isolation, full.run("sudo id -u").stdout) == ("microvm", "0\n")
+    finally:
+        full.delete()
+
+
 def test_gets_a_github_repo(box: Any) -> None:
     box.wait_for_repo(timeout_seconds=60)
     assert (box.repo.name, box.repo.status) == ("octocat/Hello-World", "ready")

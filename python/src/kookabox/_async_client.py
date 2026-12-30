@@ -10,7 +10,7 @@ from ._async_box import AsyncBox
 from ._async_snapshots import AsyncSnapshots
 from ._client import create_body, key_and_address
 from ._http import AsyncHttp
-from ._types import Balance, Image, NetworkToSet, OnTimeout, PackagesToInstall, RepoToDownload, read
+from ._types import Balance, Image, Isolation, NetworkToSet, OnTimeout, PackagesToInstall, RepoToDownload, read
 
 
 class AsyncKookaBox:
@@ -51,6 +51,7 @@ class AsyncBoxes:
         name: str | None = None,
         metadata: dict[str, str] | None = None,
         image: str | None = None,
+        isolation: Isolation | None = None,
         snapshot: str | None = None,
         packages: PackagesToInstall | None = None,
         repo: RepoToDownload | None = None,
@@ -73,6 +74,8 @@ class AsyncBoxes:
         name: a name for you to recognise the box by.
         metadata: your own labels.
         image: what the box starts from, such as `browser`. Default: `base`.
+        isolation: the kind of box, which can't change later. `gvisor`, the default, is a Light box and starts fastest. `microvm` is a Full Linux box
+            with a kernel of its own, where `sudo`, `apt` and Docker work. Leave it out with `snapshot`: its boxes are of the kind it was saved from.
         snapshot: the id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections
             that were saved, unless you give others: `start_command=""` and `sleep_after_seconds=0` are for none. Secrets aren't in it: give them again.
         packages: `{"npm": [...], "pip": [...]}`, installed in the background once the box runs: see `box.wait_for_packages()`.
@@ -94,7 +97,7 @@ class AsyncBoxes:
         spend_limit: the most this box may cost in its whole life, in Australian dollars.
         """
         body = create_body(
-            name=name, metadata=metadata, image=image, snapshot=snapshot, packages=packages, repo=repo, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
+            name=name, metadata=metadata, image=image, isolation=isolation, snapshot=snapshot, packages=packages, repo=repo, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
             on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit,
             private_previews=private_previews, network=network, secrets=secrets, protected_sites=protected_sites, spend_limit=spend_limit,
         )

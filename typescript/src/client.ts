@@ -59,6 +59,7 @@ export class Boxes {
       name: o.name,
       metadata: o.metadata,
       image: o.image,
+      isolation: o.isolation,
       snapshot: o.snapshot,
       packages: o.packages,
       repo: o.repo,
