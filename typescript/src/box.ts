@@ -81,6 +81,19 @@ export class Box {
     return this;
   }
 
+  /** Waits until the repo from `create()` is downloaded. Throws `repo_failed` when it can't be. */
+  async waitForRepo({ timeoutSeconds = 600, signal }: { timeoutSeconds?: number } & CallOptions = {}): Promise<this> {
+    const end = Date.now() + timeoutSeconds * 1000;
+    while (this.repo?.status === "downloading") {
+      if (Date.now() >= end) throw new KookaBoxError("timeout", "The repo wasn't downloaded within " + timeoutSeconds + " seconds.");
+      await new Promise((resolve) => setTimeout(resolve, Math.min(2000, end - Date.now())));
+      signal?.throwIfAborted();
+      await this.refresh({ signal });
+    }
+    if (this.repo?.status === "failed") throw new KookaBoxError("repo_failed", this.repo.error ?? "The repo couldn't be downloaded.");
+    return this;
+  }
+
   /** Reads the box's details again. */
   refresh(options?: CallOptions): Promise<this> {
     return this.#update("GET", "", undefined, options);
@@ -95,7 +108,7 @@ export class Box {
     return this.#update("POST", "/stop", undefined, options);
   }
 
-  /** Freezes the programs in memory. */
+  /** Freezes the programs and saves them, so usually only disk costs: see `programsSaved`. */
   pause(options?: CallOptions): Promise<this> {
     return this.#update("POST", "/pause", undefined, options);
   }

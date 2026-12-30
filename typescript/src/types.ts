@@ -35,7 +35,7 @@ export interface Creator {
 
 export interface BoxData {
   id: string;
-  /** `paused` keeps programs frozen in memory. `stopped` and `sleeping` end them and keep the files. */
+  /** `stopped` ends programs and keeps the files. `paused` and `sleeping` usually keep the programs too: see `programsSaved`. */
   status: BoxStatus;
   name: string | null;
   metadata: Record<string, string>;
@@ -45,6 +45,8 @@ export interface BoxData {
   /** The snapshot it was made from. */
   snapshotId: string | null;
   packages: { npm: string[]; pip: string[]; status: "installing" | "installed" | "failed"; error: string | null } | null;
+  /** The GitHub repo from `create()`. The box works while it is still `downloading`. */
+  repo: { name: string; branch: string | null; status: "downloading" | "ready" | "failed"; error: string | null } | null;
   /** In Unix seconds, like every time here. */
   createdAt: number;
   timeoutSeconds: number | null;
@@ -53,6 +55,11 @@ export interface BoxData {
   sleepAfterSeconds: number | null;
   sleptAt: number | null;
   wakeOnVisit: boolean;
+  /**
+   * `true` while the box is paused or asleep and its programs are saved. They go on where they were, and until then only disk costs.
+   * `false` on a paused box: its server had no room for them, so it costs like a running one. On a sleeping box: they have ended.
+   */
+  programsSaved: boolean;
   startCommand: {
     command: string;
     status: "waiting" | "running" | "finished" | "failed" | null;
@@ -95,6 +102,11 @@ export interface CreateBoxOptions {
   snapshot?: string;
   /** Installed in the background once the box runs: see `box.waitForPackages()`. */
   packages?: { npm?: string[]; pip?: string[] };
+  /**
+   * A public GitHub repo to download into `/workspace`, as `{ name: "owner/name" }`, in the background: see `box.waitForRepo()`.
+   * `branch` is a branch or tag. Not with `snapshot`.
+   */
+  repo?: { name: string; branch?: string };
   /** vCPUs. */
   cpu?: number;
   memoryMb?: number;
@@ -104,8 +116,8 @@ export interface CreateBoxOptions {
   /** What happens then. `stop` keeps the files. Default: `stop`. */
   onTimeout?: "stop" | "delete";
   /**
-   * Put the box to sleep after this long without use, from 60, or from 300 with `wakeOnVisit`. Its files are kept, its programs end. A
-   * program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep after 900, but not on a monthly plan.
+   * Put the box to sleep after this long without use, from 60, or from 300 with `wakeOnVisit`. Its files are kept, and
+   * usually its programs. A program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep after 900, but not on a monthly plan.
    */
   sleepAfterSeconds?: number;
   /** Runs each time the box starts, such as `npm start`. */
@@ -207,7 +219,7 @@ export interface ProgramData {
   status: "running" | "ended";
   /** `null` while it runs, and when its box ended it. */
   exitCode: number | null;
-  /** `box`: the box stopped, fell asleep or went down. */
+  /** `box`: the box stopped or went down. */
   endedBy: "itself" | "stop" | "time_limit" | "box" | null;
   startedAt: number;
   endedAt: number | null;

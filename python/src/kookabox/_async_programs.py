@@ -100,7 +100,7 @@ class AsyncBoxPrograms:
         self, command: str, *, cwd: str | None = None, user: Literal["sandbox", "root"] | None = None, env: dict[str, str] | None = None, stdin: bool | None = None,
         timeout_seconds: int | None = None,
     ) -> AsyncProgram:
-        """Starts a program in the background and returns at once. It runs until it ends, you stop it, or the box stops or falls asleep.
+        """Starts a program in the background and returns at once. It runs until it ends, you stop it, or the box stops.
         A quiet program doesn't keep a box awake.
 
         command: we keep it and show it, so never put keys in it.

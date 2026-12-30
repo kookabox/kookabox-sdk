@@ -42,7 +42,7 @@ If your program ends or the connection is lost, the command is stopped too. Star
 
 ## Programs in the background
 
-A program in the box doesn't need a connection. It runs until it ends, you stop it, or the box stops or falls asleep.
+A program in the box doesn't need a connection. It runs until it ends, you stop it, or the box stops.
 
 ```python
 server = box.programs.start("npm run dev")

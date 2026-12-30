@@ -59,6 +59,14 @@ class AsyncBox(BoxBase):
                         await shown
         return live.result()
 
+    async def wait_for_repo(self, *, timeout_seconds: float = 600) -> AsyncBox:
+        """Waits until the repo from `create()` is downloaded. Raises `repo_failed` when it can't be."""
+        end = time.monotonic() + timeout_seconds
+        while wait := self._repo_wait(end, timeout_seconds):
+            await asyncio.sleep(wait)
+            await self.refresh()
+        return self
+
     async def wait_for_packages(self, *, timeout_seconds: float = 600) -> AsyncBox:
         """Waits until the packages from `create()` are installed. Raises `packages_failed` when they can't be."""
         end = time.monotonic() + timeout_seconds
@@ -79,7 +87,7 @@ class AsyncBox(BoxBase):
         return await self._update("POST", "/stop")
 
     async def pause(self) -> AsyncBox:
-        """Freezes the programs in memory."""
+        """Freezes the programs and saves them, so usually only disk costs: see `programs_saved`."""
         return await self._update("POST", "/pause")
 
     async def resume(self) -> AsyncBox:

@@ -42,6 +42,17 @@ class BoxBase(BoxData):
             raise KookaBoxError("packages_failed", self.packages.error or "The packages couldn't be installed.")
         return 0
 
+    def _repo_wait(self, end: float, timeout_seconds: float) -> float:
+        """The same for the repo."""
+        if self.repo and self.repo.status == "downloading":
+            left = end - time.monotonic()
+            if left <= 0:
+                raise KookaBoxError("timeout", f"The repo wasn't downloaded within {timeout_seconds:g} seconds.")
+            return min(2, left)
+        if self.repo and self.repo.status == "failed":
+            raise KookaBoxError("repo_failed", self.repo.error or "The repo couldn't be downloaded.")
+        return 0
+
 
 def command_body(command: str, cwd: str | None, timeout_seconds: int | None, user: str | None, env: dict[str, str] | None) -> dict[str, Any]:
     return {"command": command, "cwd": cwd, "timeout_seconds": timeout_seconds, "user": user, "env": env}
@@ -96,6 +107,14 @@ class Box(BoxBase):
                     show(text)
         return live.result()
 
+    def wait_for_repo(self, *, timeout_seconds: float = 600) -> Box:
+        """Waits until the repo from `create()` is downloaded. Raises `repo_failed` when it can't be."""
+        end = time.monotonic() + timeout_seconds
+        while wait := self._repo_wait(end, timeout_seconds):
+            time.sleep(wait)
+            self.refresh()
+        return self
+
     def wait_for_packages(self, *, timeout_seconds: float = 600) -> Box:
         """Waits until the packages from `create()` are installed. Raises `packages_failed` when they can't be."""
         end = time.monotonic() + timeout_seconds
@@ -116,7 +135,7 @@ class Box(BoxBase):
         return self._update("POST", "/stop")
 
     def pause(self) -> Box:
-        """Freezes the programs in memory."""
+        """Freezes the programs and saves them, so usually only disk costs: see `programs_saved`."""
         return self._update("POST", "/pause")
 
     def resume(self) -> Box:

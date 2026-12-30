@@ -61,6 +61,7 @@ export class Boxes {
       image: o.image,
       snapshot: o.snapshot,
       packages: o.packages,
+      repo: o.repo,
       resources: sized ? { cpu, memory_mb: memoryMb, disk_mb: diskMb } : undefined,
       timeout_seconds: o.timeoutSeconds,
       on_timeout: o.onTimeout,

@@ -13,7 +13,7 @@ let box: Box;
 
 describe("the real API", () => {
   before(async () => {
-    box = await kooka.boxes.create({ name: "sdk-test", metadata: { made_by: "sdk test" }, cpu: 0.25, memoryMb: 256, sleepAfterSeconds: 900, secrets: { SDK_TEST: "s3" } });
+    box = await kooka.boxes.create({ name: "sdk-test", metadata: { made_by: "sdk test" }, cpu: 0.25, memoryMb: 256, repo: { name: "octocat/Hello-World" }, sleepAfterSeconds: 900, secrets: { SDK_TEST: "s3" } });
   });
   after(() => box?.delete());
 
@@ -23,6 +23,12 @@ describe("the real API", () => {
     assert.deepEqual([ok.exitCode, ok.stdout, ok.stderr], [0, "one\n/workspace\ns3\n", "two\n"]);
     assert.equal((await box.run("exit 7")).exitCode, 7);
     assert.equal((await box.run("sleep 5", { timeoutSeconds: 1 })).timedOut, true);
+  });
+
+  it("gets a GitHub repo", async () => {
+    await box.waitForRepo({ timeoutSeconds: 60 });
+    assert.deepEqual([box.repo!.name, box.repo!.status], ["octocat/Hello-World", "ready"]);
+    assert.match((await box.run("find /workspace -name README")).stdout, /README/);
   });
 
   it("keeps files, text and bytes", async () => {
@@ -162,8 +168,10 @@ describe("the real API", () => {
     assert.ok((await kooka.images.list()).some((i) => i.name === "base"));
     assert.equal((await kooka.images.get("base")).name, "base");
     assert.equal((await kooka.balance()).currency, "aud");
-    assert.equal((await box.pause()).status, "paused");
-    assert.equal((await box.resume()).status, "running");
+    const program = await box.programs.start("sleep 500");
+    assert.deepEqual([(await box.pause()).status, box.programsSaved], ["paused", true]);
+    assert.deepEqual([(await box.resume()).status, box.programsSaved], ["running", false]);
+    assert.equal((await box.programs.get(program.id)).status, "running");
     assert.equal((await box.stop()).status, "stopped");
     assert.equal((await box.start()).status, "running");
     assert.equal(await box.files.read("/workspace/h.txt"), "h\u00e9llo\n");
