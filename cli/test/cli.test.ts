@@ -158,6 +158,28 @@ describe("boxes", { concurrency: 4 }, () => {
     assert.match(shown!.stdout, /Secrets +KEY_A \(protected, only for a\.com and b\.com\), KEY_B\n/);
   });
 
+  it("starts with a GitHub repo", async () => {
+    const repo = (status: string, error: string | null = null) => ({ json: boxOf({ repo: { name: "a/b", branch: null, status, error } }) });
+    const good = await serve(({ method }) => repo(method === "POST" ? "downloading" : "ready")), bad = await serve(() => repo("failed", "No such repo."));
+    const [made, failed, alone, wrong] = await Promise.all([
+      kookabox(["create", "--repo", "https://github.com/a/b.git", "--branch", "v1"], { url: good.url }), kookabox(["create", "--repo", "a/b"], { url: bad.url }),
+      kookabox(["create", "--branch", "v1"], { url: good.url }), kookabox(["create", "--repo", "b"], { url: good.url }),
+    ]);
+    assert.equal(made!.code, 0, made!.stderr);
+    assert.match(made!.stderr, /Downloading a\/b/);
+    assert.deepEqual(good.seen.filter((r) => r.method === "POST").map((r) => JSON.parse(String(r.body)).repo), [{ name: "a/b", branch: "v1" }]);
+    assert.match(failed!.stderr, /The box is there, but its repo couldn't be downloaded: No such repo/);
+    assert.match(alone!.stderr, /--branch needs --repo/);
+    assert.match(wrong!.stderr, /owner\/name/);
+  });
+
+  it("says what became of a paused box's programs", async () => {
+    const paused = (programs_saved: boolean) => serve(({ path }) => (path === "/v1/boxes" ? listOf(boxOf()) : path.endsWith("/pause") ? { json: boxOf({ status: "paused", programs_saved }) } : undefined));
+    const [saved, not] = await Promise.all((await Promise.all([paused(true), paused(false)])).map((api) => kookabox(["pause", "demo"], { url: api.url })));
+    assert.match(saved!.stderr, /Paused, with its programs saved: demo/);
+    assert.match(not!.stderr, /price of a running box/);
+  });
+
   it("asks for the id when two have the same name", async () => {
     const api = await serve(({ method, path }) => (method + path === "GET/v1/boxes" ? listOf(boxOf(), boxOf({ id: "ffffffffffff" })) : undefined));
     const [name, id, none] = await Promise.all([["stop", "demo"], ["stop", "ffffffffffff"], ["stop", "nope"]].map((a) => kookabox(a, { url: api.url })));

@@ -34,11 +34,22 @@ describe("the real API", () => {
     assert.match((await works("open", name, "3000", "--print")).stdout, /\?kookabox_key=/);
     await works("set", name, "--internet", "--no-wake", "--start", "off", "--time-limit", "off", "--public");
     assert.equal((await works("run", name, "curl -s -m 9 -o /dev/null -w '%{http_code}' https://example.com")).stdout, "200");
-    await works("pause", name);
+    assert.match((await works("pause", name)).stderr, /with its programs saved/);
+    assert.match((await works("show", name)).stdout, /Status +paused\. Its programs are saved/);
     assert.match((await works("ls")).stdout, new RegExp(name + " .*paused"));
     await works("resume", name);
     assert.match((await works("images")).stdout, /^base /m);
     await works("balance");
+  });
+
+  it("makes a box with a GitHub repo", async () => {
+    const id = (await works("create", "--repo", "octocat/Hello-World", "--cpu", "0.25", "--memory", "256")).stdout.trim();
+    try {
+      assert.match((await works("run", id, "find /workspace -name README")).stdout, /README/);
+      assert.match((await works("show", id)).stdout, /GitHub repo +octocat\/Hello-World \(ready\)/);
+    } finally {
+      await works("rm", id, "--yes");
+    }
   });
 
   it("copies a folder there and back", async () => {

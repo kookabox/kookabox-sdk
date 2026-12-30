@@ -12,7 +12,7 @@ export const KEY = "kb_live_do_not_show";
 export type Seen = { method: string; path: string; query: URLSearchParams; headers: Record<string, unknown>; body: Buffer };
 export type Answer = { status?: number; json?: unknown; body?: string | Uint8Array; /** The body starts, and then nothing comes. */ stuck?: boolean };
 
-export const boxOf = (changes: object = {}) => ({ ...sample(api.components.schemas.Box), id: "0123456789ab", name: "demo", status: "running", packages: null, warnings: undefined, ...changes });
+export const boxOf = (changes: object = {}) => ({ ...sample(api.components.schemas.Box), id: "0123456789ab", name: "demo", status: "running", packages: null, repo: null, warnings: undefined, ...changes });
 export const listOf = (...boxes: object[]): Answer => ({ json: { object: "list", data: boxes } });
 export const problem = (status: number, code: string, message = "Why."): Answer => ({ status, json: { error: { code, message } } });
 export const live = (exitCode: number, stdout = "", stderr = "", endedBy = "itself"): Answer => ({

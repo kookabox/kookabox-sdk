@@ -17,6 +17,7 @@ In more than one team? A key belongs to one of them. Run `kookabox login` once f
 
 ```bash
 kookabox create --name demo             # a new box
+kookabox create --repo octocat/Hello-World   # or one with a public GitHub repo in it
 kookabox run demo -- npm test           # a command, with live output and its exit code
 kookabox shell demo                     # a terminal in the box
 kookabox cp ./site demo:site            # files and folders, both ways
@@ -58,7 +59,7 @@ kookabox logs demo <program> --follow   # the output, until it ends. Ctrl+C leav
 kookabox kill demo <program>            # stop it
 ```
 
-A box can run 8 programs at a time. They end when the box stops or falls asleep. If your app must come back by itself, use a start command: `kookabox set demo --start "npm start"`. `kookabox logs demo` shows its output, and `kookabox restart demo` runs it again after you changed the code.
+A box can run 8 programs at a time. They end when the box stops. When it is paused or falls asleep, they are usually saved and go on afterwards. If your app must come back by itself, use a start command: `kookabox set demo --start "npm start"`. `kookabox logs demo` shows its output, and `kookabox restart demo` runs it again after you changed the code.
 
 ## Change a box
 
@@ -71,7 +72,7 @@ kookabox set demo --sleep off                        # take a setting away
 kookabox set demo --sleep 60                         # for separate commands: little to pay while it waits
 ```
 
-Only what you name changes. `create` takes the same settings, and `kookabox set --help` lists them all. `kookabox show demo` shows how the box is set up, the names of its secrets and which websites it asked for but couldn't reach. `kookabox pause demo` freezes a box with its programs in memory, and `kookabox resume demo` goes on.
+Only what you name changes. `create` takes the same settings, and `kookabox set --help` lists them all. `kookabox show demo` shows how the box is set up, the names of its secrets and which websites it asked for but couldn't reach. `kookabox pause demo` freezes a box and saves its programs, so usually only its disk costs, and `kookabox resume demo` goes on.
 
 ## Copy files
 
