@@ -9469,6 +9469,14 @@
               "null"
             ]
           },
+          "isolation": {
+            "type": "string",
+            "enum": [
+              "gvisor",
+              "microvm"
+            ],
+            "description": "The kind of box: `gvisor`, or `microvm` with a Linux kernel of its own."
+          },
           "snapshot_id": {
             "description": "The snapshot it was made from, or `null`.",
             "type": [
@@ -9806,6 +9814,7 @@
           "resources",
           "image",
           "image_version",
+          "isolation",
           "snapshot_id",
           "packages",
           "repo",
@@ -9909,6 +9918,14 @@
                     "string",
                     "null"
                   ]
+                },
+                "isolation": {
+                  "type": "string",
+                  "enum": [
+                    "gvisor",
+                    "microvm"
+                  ],
+                  "description": "The kind of box: `gvisor`, or `microvm` with a Linux kernel of its own."
                 },
                 "snapshot_id": {
                   "description": "The snapshot it was made from, or `null`.",
@@ -10247,6 +10264,7 @@
                 "resources",
                 "image",
                 "image_version",
+                "isolation",
                 "snapshot_id",
                 "packages",
                 "repo",
@@ -10617,6 +10635,14 @@
             "description": "Optional. What the box starts from, such as `browser`. Without it, the box starts from `base`: Ubuntu with the usual tools. Add a version to always get the same one: `browser@2026-12-21`.",
             "type": "string",
             "maxLength": 200
+          },
+          "isolation": {
+            "description": "Optional. The kind of box, which can't change later. `gvisor` starts fastest and is right for scripts, tests and bots. `microvm` is a full Linux computer with a kernel of its own, so `sudo`, `apt` and Docker work in it. Without it, you get `gvisor`, or the kind of the snapshot. A snapshot starts only as the kind of box it was saved from.",
+            "type": "string",
+            "enum": [
+              "gvisor",
+              "microvm"
+            ]
           },
           "snapshot": {
             "description": "Optional. The id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections that were saved, unless you send others. Secrets aren't in a snapshot: send them again.",
@@ -11847,6 +11873,14 @@
               "null"
             ]
           },
+          "isolation": {
+            "type": "string",
+            "enum": [
+              "gvisor",
+              "microvm"
+            ],
+            "description": "The kind of box it was saved from. New boxes from it are of that kind."
+          },
           "start_command": {
             "description": "A new box gets this start command, unless you send another.",
             "type": [
@@ -11963,6 +11997,7 @@
           "box_id",
           "image",
           "image_version",
+          "isolation",
           "start_command",
           "sleep_after_seconds",
           "wake_on_visit",
@@ -12031,6 +12066,14 @@
                     "string",
                     "null"
                   ]
+                },
+                "isolation": {
+                  "type": "string",
+                  "enum": [
+                    "gvisor",
+                    "microvm"
+                  ],
+                  "description": "The kind of box it was saved from. New boxes from it are of that kind."
                 },
                 "start_command": {
                   "description": "A new box gets this start command, unless you send another.",
@@ -12148,6 +12191,7 @@
                 "box_id",
                 "image",
                 "image_version",
+                "isolation",
                 "start_command",
                 "sleep_after_seconds",
                 "wake_on_visit",

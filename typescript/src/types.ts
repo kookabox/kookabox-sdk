@@ -33,6 +33,8 @@ export interface Creator {
   left: boolean;
 }
 
+export type Isolation = "gvisor" | "microvm";
+
 export interface BoxData {
   id: string;
   /** `stopped` ends programs and keeps the files. `paused` and `sleeping` usually keep the programs too: see `programsSaved`. */
@@ -42,6 +44,8 @@ export interface BoxData {
   resources: { cpu: number; memoryMb: number; diskMb: number | null };
   image: string;
   imageVersion: string | null;
+  /** The kind of box: `gvisor` is a Light box, `microvm` a Full Linux box with a kernel of its own. */
+  isolation: Isolation;
   /** The snapshot it was made from. */
   snapshotId: string | null;
   packages: { npm: string[]; pip: string[]; status: "installing" | "installed" | "failed"; error: string | null } | null;
@@ -95,6 +99,11 @@ export interface CreateBoxOptions {
   metadata?: Record<string, string>;
   /** What the box starts from, such as `browser`. Default: `base`. */
   image?: string;
+  /**
+   * The kind of box, which can't change later. `gvisor`, the default, is a Light box and starts fastest. `microvm` is a Full Linux box with a
+   * kernel of its own, where `sudo`, `apt` and Docker work. Leave it out with `snapshot`: its boxes are of the kind it was saved from.
+   */
+  isolation?: Isolation;
   /**
    * The id of a snapshot to start from, instead of an image. The box also gets the start command, sleep setting and limit on connections that were
    * saved, unless you give others: `startCommand: ""` and `sleepAfterSeconds: 0` are for none. Secrets aren't in it: give them again.
@@ -152,6 +161,8 @@ export interface SnapshotData {
   boxId: string;
   image: string;
   imageVersion: string | null;
+  /** New boxes from it are of this kind. */
+  isolation: Isolation;
   startCommand: string | null;
   sleepAfterSeconds: number | null;
   wakeOnVisit: boolean;

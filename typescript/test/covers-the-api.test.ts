@@ -16,7 +16,7 @@ describe("the SDK and the API", () => {
     const fake = await fakeApi();
     const kooka = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url });
     const box = await kooka.boxes.create({
-      name: "a", metadata: { my_key: "b" }, image: "base", snapshot: "snap_0123456789ab", packages: { npm: ["x"], pip: ["y"] }, repo: { name: "a/b", branch: "c" }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
+      name: "a", metadata: { my_key: "b" }, image: "base", isolation: "gvisor", snapshot: "snap_0123456789ab", packages: { npm: ["x"], pip: ["y"] }, repo: { name: "a/b", branch: "c" }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
       onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, protectedSites: { MY_KEY: ["a.com"] }, spendLimit: 1,
     });
     await kooka.boxes.list();
