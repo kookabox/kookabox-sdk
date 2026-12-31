@@ -2,7 +2,7 @@
 
 Isolated Linux boxes for AI agents and code. This is the official command line tool.
 
-> **KookaBox is a free preview, by invitation.** You need an API key to use this tool. Join the waitlist at [kookabox.dev](https://kookabox.dev).
+> **KookaBox is a free preview (beta), open to everyone.** You need an API key to use this tool: [sign up](https://app.kookabox.dev/sign-up), no card needed.
 
 ## Start
 
@@ -116,5 +116,5 @@ kookabox snapshots                      # list them, or: kookabox snapshots rm t
 ## Good to know
 
 - To use KookaBox from your own code, there are SDKs for [TypeScript](https://www.npmjs.com/package/kookabox) and [Python](https://pypi.org/project/kookabox/).
-- Version 0: names may still change.
+- Version 0: names may still change. [What changed in each version](https://github.com/kookabox/kookabox-sdk/blob/main/cli/CHANGELOG.md).
 - Questions and problems: [open an issue](https://github.com/kookabox/kookabox-sdk/issues), or email hello@kookabox.dev. Security problems: security@kookabox.dev.

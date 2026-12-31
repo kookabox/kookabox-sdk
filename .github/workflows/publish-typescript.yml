@@ -30,6 +30,8 @@ jobs:
           package-manager-cache: false
       - name: The tag and the package have the same version
         run: test "$GITHUB_REF_NAME" = "typescript-v$(node -p 'require("./package.json").version')"
+      - name: CHANGELOG.md says what is new
+        run: node ../scripts/changelog.mjs typescript
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm test

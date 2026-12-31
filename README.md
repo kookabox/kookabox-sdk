@@ -23,7 +23,9 @@ await box.delete();
 
 For any other language, use [the API](https://docs.kookabox.dev).
 
-KookaBox is a free preview, by invitation: you need an API key. Join the waitlist at [kookabox.dev](https://kookabox.dev). Already invited? Make a key at [app.kookabox.dev/keys](https://app.kookabox.dev/keys).
+KookaBox is a free preview (beta), open to everyone. [Sign up](https://app.kookabox.dev/sign-up), no card needed, and make a key at [app.kookabox.dev/keys](https://app.kookabox.dev/keys).
+
+What changed: [TypeScript](typescript/CHANGELOG.md), [Python](python/CHANGELOG.md), [command line](cli/CHANGELOG.md), [LangChain](langchain/CHANGELOG.md).
 
 `openapi.json` is a copy of [the API's description](https://docs.kookabox.dev/openapi.json). The tests fail when an SDK lacks something that is in it.
 

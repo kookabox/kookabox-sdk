@@ -2,7 +2,7 @@
 
 [KookaBox](https://kookabox.dev) as the sandbox of a LangChain [Deep Agent](https://docs.langchain.com/oss/python/deepagents/overview): the agent runs its commands and keeps its files in an isolated Linux box, not on your computer.
 
-> **KookaBox is a free preview, by invitation.** You need an API key to use this package. Join the waitlist at [kookabox.dev](https://kookabox.dev).
+> **KookaBox is a free preview (beta), open to everyone.** You need an API key to use this package: [sign up](https://app.kookabox.dev/sign-up), no card needed.
 
 ```bash
 pip install langchain-kookabox
@@ -39,6 +39,7 @@ finally:
 - One upload is up to 100 MB. Uploads and downloads need an absolute path that doesn't go through a symlink.
 - The box is yours: this package never stops or deletes it. For its other options, such as `image`, `packages` and `secrets`, see the [Python SDK](https://docs.kookabox.dev/start/python-sdk).
 - Problems with a path come back in the result. Everything else, such as a wrong API key, raises a [`KookaBoxError`](https://docs.kookabox.dev/good-to-know/errors).
+- [What changed in each version](https://github.com/kookabox/kookabox-sdk/blob/main/langchain/CHANGELOG.md).
 
 ## Deep Agents Code
 

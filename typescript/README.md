@@ -2,7 +2,7 @@
 
 Isolated Linux boxes for AI agents and code. This is the official SDK for TypeScript and JavaScript.
 
-> **KookaBox is a free preview, by invitation.** You need an API key to use this package. Join the waitlist at [kookabox.dev](https://kookabox.dev).
+> **KookaBox is a free preview (beta), open to everyone.** You need an API key to use this package: [sign up](https://app.kookabox.dev/sign-up), no card needed.
 
 ```bash
 npm install kookabox
@@ -145,6 +145,6 @@ repeated when the connection fails. Making a box, running a command or starting 
 
 - Needs Node.js 22.12 or newer, or Bun. It has no dependencies.
 - Don't use it in a browser: every visitor could read your API key. The SDK refuses to start there.
-- Version 0: names may still change.
+- Version 0: names may still change. [What changed in each version](https://github.com/kookabox/kookabox-sdk/blob/main/typescript/CHANGELOG.md).
 
 [Docs](https://docs.kookabox.dev) · [hello@kookabox.dev](mailto:hello@kookabox.dev) · MIT licence
