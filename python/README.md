@@ -2,7 +2,7 @@
 
 Isolated Linux boxes for AI agents and code. This is the official SDK for Python.
 
-> **KookaBox is a free preview, by invitation.** You need an API key to use this package. Join the waitlist at [kookabox.dev](https://kookabox.dev).
+> **KookaBox is a free preview (beta), open to everyone.** You need an API key to use this package: [sign up](https://app.kookabox.dev/sign-up), no card needed.
 
 ```bash
 pip install kookabox
@@ -172,4 +172,4 @@ repeated when the connection fails. Making a box, running a command or starting 
 ## Good to know
 
 - Needs Python 3.10 or newer. It uses [httpx](https://www.python-httpx.org/), and has types for your editor.
-- Version 0: names may still change.
+- Version 0: names may still change. [What changed in each version](https://github.com/kookabox/kookabox-sdk/blob/main/python/CHANGELOG.md).
