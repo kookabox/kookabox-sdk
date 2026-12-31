@@ -1,0 +1,60 @@
+{
+  "name": "@kookabox/sandbox-sdk",
+  "version": "0.1.0",
+  "description": "KookaBox provider for Sandbox SDK: run @opencoredev/sandbox-sdk on KookaBox's Linux boxes.",
+  "keywords": [
+    "sandbox",
+    "sandbox-sdk",
+    "ai",
+    "agents",
+    "linux",
+    "code-execution",
+    "kookabox"
+  ],
+  "homepage": "https://kookabox.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kookabox/kookabox-sdk.git",
+    "directory": "sandbox-sdk"
+  },
+  "bugs": "https://github.com/kookabox/kookabox-sdk/issues",
+  "license": "MIT",
+  "author": "KookaBox <hello@kookabox.dev>",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/adapter.test.ts",
+    "test:live": "vitest run test/conformance.live.test.ts test/extras.live.test.ts --no-file-parallelism",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "kookabox": "^0.2.10"
+  },
+  "peerDependencies": {
+    "@opencoredev/sandbox-sdk": ">=1.7.0 <2"
+  },
+  "devDependencies": {
+    "@opencoredev/sandbox-sdk": "1.7.0",
+    "@types/node": "^22",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
