@@ -2,6 +2,10 @@
 
 `kookabox` on PyPI, newest first. How to use it: [docs.kookabox.dev/start/python-sdk](https://docs.kookabox.dev/start/python-sdk).
 
+## 0.2.11 (2026-12-31)
+
+- Only the readme changed: KookaBox is open to everyone, without an invitation. The code is the same.
+
 ## 0.2.10 (2026-12-30)
 
 - `box.copy()` makes a second box with the same files, packages, size, settings and secrets. The first one can go on running.
