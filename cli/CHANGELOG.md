@@ -2,6 +2,10 @@
 
 `kookabox-cli` on npm, newest first. How to use it: [docs.kookabox.dev/start/command-line](https://docs.kookabox.dev/start/command-line).
 
+## 0.7.1 (2026-12-31)
+
+- Only the readme changed: KookaBox is open to everyone, without an invitation. The code is the same.
+
 ## 0.7.0 (2026-12-30)
 
 - `kookabox ssh demo` connects with the SSH of your computer, without an SSH key or an open port. `scp`, `rsync` and VS Code work too, after `kookabox ssh --setup`.
