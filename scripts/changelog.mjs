@@ -10,6 +10,7 @@ const VERSIONS = {
   typescript: () => JSON.parse(read("typescript/package.json")).version,
   python: () => /"(.+)"/.exec(read("python/src/kookabox/_version.py"))[1],
   cli: () => JSON.parse(read("cli/package.json")).version,
+  "sandbox-sdk": () => JSON.parse(read("sandbox-sdk/package.json")).version,
   langchain: () => /^version = "(.+)"$/m.exec(read("langchain/pyproject.toml"))[1],
 };
 
