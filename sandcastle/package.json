@@ -1,0 +1,59 @@
+{
+  "name": "@kookabox/sandcastle",
+  "version": "0.1.0",
+  "description": "KookaBox sandbox provider for Sandcastle: run @ai-hero/sandcastle agents in KookaBox's isolated Linux boxes.",
+  "keywords": [
+    "sandcastle",
+    "sandbox",
+    "ai",
+    "coding-agents",
+    "linux",
+    "kookabox"
+  ],
+  "homepage": "https://kookabox.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kookabox/kookabox-sdk.git",
+    "directory": "sandcastle"
+  },
+  "bugs": "https://github.com/kookabox/kookabox-sdk/issues",
+  "license": "MIT",
+  "author": "KookaBox <hello@kookabox.dev>",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/provider.test.ts",
+    "test:live": "vitest run test/sandcastle.live.test.ts",
+    "prepublishOnly": "npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "kookabox": "^0.2.10"
+  },
+  "peerDependencies": {
+    "@ai-hero/sandcastle": ">=0.21.0 <1"
+  },
+  "devDependencies": {
+    "@ai-hero/sandcastle": "0.21.0",
+    "@types/node": "^22",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
