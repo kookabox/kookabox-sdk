@@ -35,7 +35,7 @@ await box.run("npm test", { timeoutSeconds: 600 });
 To see the output while it runs:
 
 ```ts
-await box.run("npm test", { onStdout: (text) => process.stdout.write(text), onStderr: (text) => process.stderr.write(text) });
+await box.run("npm test", { onStdout: (text) => { process.stdout.write(text); }, onStderr: (text) => { process.stderr.write(text); } });
 ```
 
 If you stop waiting, with `signal`, or if the connection is lost, the command is stopped too. Start anything longer in the background.
