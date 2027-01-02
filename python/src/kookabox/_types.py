@@ -172,7 +172,8 @@ class BoxData:
     False on a paused box: its server had no room for them, so it costs like a running one. On a sleeping box: they have ended."""
     start_command: StartCommand | None
     stopped_for: StoppedFor | None
-    """Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part.
+    """Why we stopped the box, until it starts again. `memory`: the box used all its memory, or its server
+    ran out of memory while the box used more than its reserved part.
     `balance`: your balance is used up. `spend_limit`: the box has cost as much as it may. None otherwise."""
     price_per_hour: float | None
     """In Australian dollars, like every amount here. None while boxes are free."""
