@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 import traceback
+from datetime import datetime, timezone
 from typing import Any
 
 import pytest
@@ -249,6 +250,21 @@ def test_saves_a_box_and_starts_another_from_it(fake: Any, client: Any) -> None:
         client(fake(snapshot_with(status="failed", error="The disk is full.")).url).snapshots.get("a").wait()
     with Fails("timeout"):
         client(fake(snapshot_with(status="saving")).url).snapshots.get("a").wait(timeout_seconds=0)
+
+
+def test_gets_older_audit_log_entries_until_there_are_enough(fake: Any, client: Any) -> None:
+    def page(first: int, count: int, has_more: bool) -> Answer:
+        entries = [{"id": f"log_{first + i}", "action": "command.run", "exit_code": 3, "by": {"type": "agent", "api_key": None}, "details": {"from": None}} for i in range(count)]
+        return Answer(body=json.dumps({"object": "list", "data": entries, "has_more": has_more}))
+
+    api = fake(page(0, 100, True), page(100, 20, True), page(0, 3, False))
+    log = client(api.url).audit_log
+    assert [e.id for e in log.list(limit=120)] == [f"log_{i}" for i in range(120)]
+    assert [s.query for s in api.seen] == [{"limit": ["100"]}, {"limit": ["20"], "starting_after": ["log_99"]}]
+    at = datetime.fromtimestamp(1.5, timezone.utc)
+    first, *rest = log.list(since=at, until=at)
+    assert (first.exit_code, first.by.type, first.by.person, first.details, len(rest)) == (3, "agent", None, {"from": None}, 2)
+    assert api.seen[2].query == {"from": ["1"], "to": ["2"], "limit": ["50"]}
 
 
 def test_waits_for_packages(fake: Any, client: Any) -> None:

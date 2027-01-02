@@ -68,6 +68,10 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     assert kooka.images.list()[0].tools[0].name == "text"
     kooka.images.get("base")
     assert kooka.balance().currency == "aud"
+    (entry,) = kooka.audit_log.list(box_id="text", about="box", by="agent", person_id="a", api_key_id="b", since=1, until=2, starting_after="c", limit=1)
+    assert entry.by.person.name == "text"
+    (log,) = (op for path, _, op in operations if path == "/v1/audit-log")
+    assert set(api.seen[-1].query) == {p["name"] for p in log["parameters"]}
     box.delete()
 
     missing = {op["operationId"] for _, _, op in operations if not op["operationId"].startswith(LEFT_OUT)} - api.operations
@@ -140,7 +144,7 @@ def test_the_types_are_those_of_the_api() -> None:
     wrong: list[str] = []
     for name, schema in {
         "BoxData": schemas["Box"], "CommandResult": schemas["CommandResult"], "UploadedFile": schemas["UploadedFile"], "Image": schemas["Image"],
-        "Balance": schemas["Balance"], "ProgramData": schemas["Program"], "SnapshotData": schemas["Snapshot"], "NetworkDetails": schemas["Network"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
+        "Balance": schemas["Balance"], "ProgramData": schemas["Program"], "SnapshotData": schemas["Snapshot"], "AuditEntry": schemas["AuditEntry"], "NetworkDetails": schemas["Network"], "SecretInfo": schemas["SecretList"]["properties"]["data"]["items"],
     }.items():
         cls = getattr(_types, name)
         assert is_dataclass(cls) or name in ("BoxData", "ProgramData", "SnapshotData")

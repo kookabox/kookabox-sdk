@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import httpx
 
+from ._async_audit_log import AsyncAuditLog
 from ._async_box import AsyncBox
 from ._async_snapshots import AsyncSnapshots
 from ._client import create_body, key_and_address
@@ -24,6 +25,7 @@ class AsyncKookaBox:
 
     def __init__(self, api_key: str | None = None, *, base_url: str | None = None, http_client: httpx.AsyncClient | None = None) -> None:
         self._http = AsyncHttp(*key_and_address(api_key, base_url), http_client)
+        self.audit_log = AsyncAuditLog(self._http)
         self.boxes = AsyncBoxes(self._http)
         self.images = AsyncImages(self._http)
         self.snapshots = AsyncSnapshots(self._http)

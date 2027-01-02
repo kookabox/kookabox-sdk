@@ -130,6 +130,15 @@ another = kooka.boxes.create(snapshot=snapshot.id)
 
 A box from a snapshot also gets its start command, sleep setting and limit on connections, unless you give others. Secrets aren't saved: give them again. But a key that you wrote into a file is saved with the file. What else to know: [the guide](https://docs.kookabox.dev/guides/snapshots).
 
+## See who did what
+
+```python
+for entry in kooka.audit_log.list(box_id=box.id, limit=20):
+    print(entry.created_at, entry.action, entry.by.person and entry.by.person.name, entry.by.app, entry.exit_code)
+```
+
+The newest come first, and deleted boxes are in it too. The commands themselves are only there if an admin turned that on in the dashboard. What is recorded, and for how long: [the guide](https://docs.kookabox.dev/guides/audit-log).
+
 ## Async
 
 `AsyncKookaBox` has the same methods and options, with `await` before each call. Only `preview_url()` needs no `await`, and a program's

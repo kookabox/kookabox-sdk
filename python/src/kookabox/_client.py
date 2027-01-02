@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import httpx
 
+from ._audit_log import AuditLog
 from ._box import Box
 from ._errors import KookaBoxError
 from ._http import Http
@@ -47,6 +48,7 @@ class KookaBox:
 
     def __init__(self, api_key: str | None = None, *, base_url: str | None = None, http_client: httpx.Client | None = None) -> None:
         self._http = Http(*key_and_address(api_key, base_url), http_client)
+        self.audit_log = AuditLog(self._http)
         self.boxes = Boxes(self._http)
         self.images = Images(self._http)
         self.snapshots = Snapshots(self._http)

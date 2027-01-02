@@ -13,6 +13,7 @@ OnTimeout = Literal["stop", "delete"]
 StoppedFor = Literal["memory", "balance", "spend_limit"]
 NetworkMode = Literal["open", "list", "none"]
 Isolation = Literal["gvisor", "microvm"]
+AuditWay = Literal["dashboard", "api_key", "agent", "visitor", "kookabox"]
 
 
 class PackagesToInstall(TypedDict, total=False):
@@ -290,6 +291,56 @@ class Balance:
     plan: float | None
     """What is left of this month's credit from a monthly plan."""
     paid: float | None
+
+
+@dataclass(frozen=True)
+class AuditKey:
+    id: str
+    name: str | None
+
+
+@dataclass(frozen=True)
+class AuditBox:
+    id: str
+    name: str | None
+    """Its name at that time."""
+
+
+@dataclass(frozen=True)
+class AuditBy:
+    type: AuditWay
+    """`agent`: through the MCP server. `visitor`: someone who opened a preview link. `kookabox`: by us."""
+    person: Creator | None
+    """For an API key, the person who made it."""
+    api_key: AuditKey | None
+    app: str | None
+    """The AI app, by the name it gives itself. Anyone can choose that name."""
+
+
+@dataclass(frozen=True)
+class AuditEntry:
+    """One thing that someone did."""
+
+    id: str
+    created_at: int
+    action: str
+    """What was done, such as `box.deleted`, `command.run` or `secret.set`. New ones are added over time."""
+    by: AuditBy
+    box: AuditBox | None
+    details: dict[str, Any]
+    """More about it, depending on the action. A changed setting has `from` and `to`."""
+    command: str | None
+    """The command, if your account records commands: at most 2,000 characters, without the secrets we found in it."""
+    path: str | None
+    """The path of a written file, if your account records commands."""
+    status: Literal["started", "done", "failed"]
+    """`started`: a command that still runs, or whose end we didn't see."""
+    exit_code: int | None
+    error: str | None
+    """Why a command failed without a result, such as `timed_out`."""
+    seconds: float | None
+    """How long a command took."""
+    request_id: str | None
 
 
 T = TypeVar("T")

@@ -7,6 +7,7 @@ import { commands } from "../src/commands.js";
 import { folder, kookabox, live, serve } from "./kit.js";
 
 const LEFT_OUT: Record<string, string> = {
+  auditLog_list: "comes in 0.9.0, once the TypeScript SDK with it is on npm",
   domains_list: "only by request during the free preview, as in the SDKs",
   domains_add: "the same",
   domains_check: "the same",
