@@ -1,6 +1,6 @@
 {
   "name": "kookabox-cli",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "KookaBox in your terminal: isolated Linux boxes for AI agents and code.",
   "keywords": ["sandbox", "ai", "agents", "linux", "code-execution", "cli", "kookabox"],
   "homepage": "https://kookabox.dev",
@@ -19,7 +19,7 @@
     "prepublishOnly": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
-    "kookabox": "^0.2.9",
+    "kookabox": "^0.2.11",
     "tar": "^8.2.1"
   },
   "devDependencies": {
