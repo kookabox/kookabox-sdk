@@ -17,12 +17,13 @@ describe("the SDK and the API", () => {
     const kooka = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url });
     const box = await kooka.boxes.create({
       name: "a", metadata: { my_key: "b" }, image: "base", isolation: "gvisor", snapshot: "snap_0123456789ab", packages: { npm: ["x"], pip: ["y"] }, repo: { name: "a/b", branch: "c" }, cpu: 1, memoryMb: 1024, diskMb: 1024, timeoutSeconds: 60,
-      onTimeout: "stop", sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, protectedSites: { MY_KEY: ["a.com"] }, spendLimit: 1,
+      onTimeout: "stop", deleteAfterStoppedSeconds: 3600, sleepAfterSeconds: 300, startCommand: "c", wakeOnVisit: true, privatePreviews: true, network: { mode: "list", allow: ["a.com"] }, secrets: { MY_KEY: "d" }, protectedSites: { MY_KEY: ["a.com"] }, spendLimit: 1,
     });
     await kooka.boxes.list();
     await kooka.boxes.get("text");
-    for (const call of ["refresh", "start", "stop", "pause", "resume", "removeTimeout", "removeSleep", "removeStartCommand", "restartStartCommand", "removeSpendLimit"] as const) assert.equal(await box[call](), box);
+    for (const call of ["refresh", "start", "stop", "pause", "resume", "removeTimeout", "removeDeleteAfterStop", "removeSleep", "removeStartCommand", "restartStartCommand", "removeSpendLimit"] as const) assert.equal(await box[call](), box);
     await box.setTimeout(60, { onTimeout: "delete" });
+    await box.setDeleteAfterStop(3600);
     await box.setSleep(300, { wakeOnVisit: true });
     await box.setPrivatePreviews(true);
     await box.newPreviewKey();
@@ -58,7 +59,7 @@ describe("the SDK and the API", () => {
     assert.deepEqual(all.filter((id) => !LEFT_OUT.test(id) && !fake.operations.has(id)), []);
 
     // Every field of every body, by its name in the API.
-    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, SetNetwork: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0, SaveSnapshot: 0 };
+    const bodies: Record<string, any> = { CreateBox: 0, RunCommand: 0, SetTimeout: 0, SetDeleteAfterStop: 0, SetSpendLimit: 0, SetStartCommand: 0, SetSecrets: 0, SetSleep: 0, SetPreviewAccess: 0, SetNetwork: 0, StartProgram: 0, ProgramInput: 0, StopProgram: 0, SaveSnapshot: 0 };
     for (const [path, methods] of Object.entries<any>(api.paths)) {
       const ref = methods.post?.requestBody?.content["application/json"]?.schema.$ref?.split("/").pop();
       if (!(ref in bodies)) continue;

@@ -100,6 +100,15 @@ class AsyncBox(BoxBase):
     async def remove_timeout(self) -> AsyncBox:
         return await self._update("DELETE", "/timeout")
 
+    async def set_delete_after_stop(self, seconds: int) -> AsyncBox:
+        """Deletes the box and its files for good once it has been stopped for this long, from 3600. Starting it cancels that, and the next
+        stop counts anew. If it is stopped now, the time starts now. A paused or sleeping box isn't stopped."""
+        return await self._update("POST", "/delete-after-stop", {"delete_after_stopped_seconds": seconds})
+
+    async def remove_delete_after_stop(self) -> AsyncBox:
+        """A stopped box then stays until you delete it."""
+        return await self._update("DELETE", "/delete-after-stop")
+
     async def set_sleep(self, sleep_after_seconds: int, *, wake_on_visit: bool | None = None) -> AsyncBox:
         """Puts the box to sleep after this long without use, from 60 seconds, or from 300 while visitors can wake it.
 

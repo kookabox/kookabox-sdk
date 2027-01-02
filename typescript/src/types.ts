@@ -56,6 +56,10 @@ export interface BoxData {
   timeoutSeconds: number | null;
   onTimeout: "stop" | "delete" | null;
   expiresAt: number | null;
+  /** It is deleted this long after a stop. `null`: a stopped box stays. */
+  deleteAfterStoppedSeconds: number | null;
+  /** When it will be deleted, unless it is started before. `null` while it isn't stopped. */
+  deletesAt: number | null;
   sleepAfterSeconds: number | null;
   sleptAt: number | null;
   wakeOnVisit: boolean;
@@ -124,6 +128,8 @@ export interface CreateBoxOptions {
   timeoutSeconds?: number;
   /** What happens then. `stop` keeps the files. Default: `stop`. */
   onTimeout?: "stop" | "delete";
+  /** Delete the box and its files for good once it has been stopped for this long, from 3600. Starting it cancels that. Without it, a stopped box stays. */
+  deleteAfterStoppedSeconds?: number;
   /**
    * Put the box to sleep after this long without use, from 60, or from 300 with `wakeOnVisit`. Its files are kept, and
    * usually its programs. A program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep after 900, but not on a monthly plan.

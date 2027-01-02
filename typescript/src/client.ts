@@ -51,8 +51,12 @@ export class Boxes {
     this.#http = http;
   }
 
-  /** Makes a box and starts it. If this fails without an answer, list your boxes before you try again: the box may be there. */
-  async create(options: CreateBoxOptions = {}, call?: CallOptions): Promise<Box> {
+  /**
+   * Makes a box and starts it. When the answer gets lost, it asks again by itself, and never makes a second box.
+   * `idempotencyKey`: a text of your own, for when your whole program may start again. The same text with the same options gives back the
+   * first box for 24 hours. Use a new one for each box.
+   */
+  async create(options: CreateBoxOptions = {}, { idempotencyKey, ...call }: { idempotencyKey?: string } & CallOptions = {}): Promise<Box> {
     const { cpu, memoryMb, diskMb, ...o } = options;
     const sized = cpu !== undefined || memoryMb !== undefined || diskMb !== undefined;
     const json = {
@@ -66,6 +70,7 @@ export class Boxes {
       resources: sized ? { cpu, memory_mb: memoryMb, disk_mb: diskMb } : undefined,
       timeout_seconds: o.timeoutSeconds,
       on_timeout: o.onTimeout,
+      delete_after_stopped_seconds: o.deleteAfterStoppedSeconds,
       sleep_after_seconds: o.sleepAfterSeconds,
       start_command: o.startCommand,
       wake_on_visit: o.wakeOnVisit,
@@ -75,7 +80,7 @@ export class Boxes {
       protected_sites: o.protectedSites,
       spend_limit: o.spendLimit,
     };
-    return new Box(this.#http, await this.#http.json<BoxData>("POST", "/v1/boxes", { json, timeoutMs: 180_000, ...call }));
+    return new Box(this.#http, await this.#http.json<BoxData>("POST", "/v1/boxes", { json, timeoutMs: 180_000, once: idempotencyKey ?? crypto.randomUUID(), ...call }));
   }
 
   async get(id: string, options?: CallOptions): Promise<Box> {

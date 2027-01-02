@@ -2,6 +2,12 @@
 
 `kookabox` on PyPI, newest first. How to use it: [docs.kookabox.dev/start/python-sdk](https://docs.kookabox.dev/start/python-sdk).
 
+## 0.2.12 (2027-01-02)
+
+- `kooka.boxes.create()` never makes a second box when the connection is lost: it asks again by itself, with the same key.
+- `create(idempotency_key=...)` is for programs that may start again: the same text gives back the first box for 24 hours.
+- `delete_after_stopped_seconds` deletes a box some time after it stopped. Later: `box.set_delete_after_stop()` and `box.remove_delete_after_stop()`. `box.deletes_at` says when.
+
 ## 0.2.11 (2026-12-31)
 
 - Only the readme changed: KookaBox is open to everyone, without an invitation. The code is the same.

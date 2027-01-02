@@ -2,6 +2,12 @@
 
 `kookabox` on npm, newest first. How to use it: [docs.kookabox.dev/start/typescript-sdk](https://docs.kookabox.dev/start/typescript-sdk).
 
+## 0.2.11 (2027-01-02)
+
+- `kooka.boxes.create()` never makes a second box when its answer gets lost: it asks again by itself, with the same key.
+- `create(options, { idempotencyKey })` is for programs that may start again: the same text gives back the first box for 24 hours.
+- `deleteAfterStoppedSeconds` deletes a box some time after it stopped. Later: `box.setDeleteAfterStop()` and `box.removeDeleteAfterStop()`. `box.deletesAt` says when.
+
 ## 0.2.10 (2026-12-31)
 
 - Only the readme changed: KookaBox is open to everyone, without an invitation. The code is the same.

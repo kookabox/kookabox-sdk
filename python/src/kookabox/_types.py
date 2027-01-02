@@ -159,6 +159,10 @@ class BoxData:
     timeout_seconds: int | None
     on_timeout: OnTimeout | None
     expires_at: int | None
+    delete_after_stopped_seconds: int | None
+    """It is deleted this long after a stop. None: a stopped box stays."""
+    deletes_at: int | None
+    """When it will be deleted, unless it is started before. None while it isn't stopped."""
     sleep_after_seconds: int | None
     slept_at: int | None
     wake_on_visit: bool

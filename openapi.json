@@ -53,14 +53,28 @@
           "Boxes"
         ],
         "summary": "Create a box",
-        "description": "Creates a box and starts it. Every field is optional.",
+        "description": "Creates a box and starts it. Every field is optional. To send it again safely after a lost answer, add an `Idempotency-Key`: the same key and request give back the first box, with status 200.",
         "x-mint": {
           "href": "/api-reference/boxes/create",
           "metadata": {
             "sidebarTitle": "Create a box",
-            "description": "Creates a box and starts it. Every field is optional."
+            "description": "Creates a box and starts it. Every field is optional. To send it again safely after a lost answer, add an `Idempotency-Key`: the same key and request give back the first box, with status 200."
           }
         },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Any text of up to 255 characters without spaces, such as a random UUID. Use a new one for each box you want. We remember it for 24 hours.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "example": "5f0c2c1e-8a53-4a0f-9a55-0f6d2b1c7e11"
+          }
+        ],
         "requestBody": {
           "required": false,
           "content": {
@@ -109,6 +123,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -219,6 +235,26 @@
               }
             }
           },
+          "410": {
+            "description": "The box that this `Idempotency-Key` made was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "box_deleted",
+                        "message": "The box that this Idempotency-Key made was deleted. Use a new key to make another one."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "413": {
             "description": "The body is too large.",
             "content": {
@@ -232,6 +268,26 @@
                       "error": {
                         "code": "payload_too_large",
                         "message": "The upload is too large."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "This `Idempotency-Key` was used for a different request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "idempotency_key_reused",
+                        "message": "This Idempotency-Key was used for a different request. Use a new key for each box."
                       }
                     }
                   }
@@ -348,6 +404,8 @@
                           "timeout_seconds": null,
                           "on_timeout": null,
                           "expires_at": null,
+                          "delete_after_stopped_seconds": null,
+                          "deletes_at": null,
                           "price_per_hour": null,
                           "cost_so_far": null,
                           "spend_limit": null,
@@ -501,6 +559,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -821,6 +881,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -1052,6 +1114,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -1243,6 +1307,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -1435,6 +1501,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -1663,6 +1731,8 @@
                       "timeout_seconds": 3600,
                       "on_timeout": "stop",
                       "expires_at": 1797753600,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -1892,6 +1962,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -1955,6 +2027,407 @@
                       "error": {
                         "code": "box_not_running",
                         "message": "The box is not running."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/boxes/{id}/delete-after-stop": {
+      "post": {
+        "operationId": "boxes_setDeleteAfterStop",
+        "tags": [
+          "Boxes"
+        ],
+        "summary": "Delete after a stop",
+        "description": "Deletes the box and its files for good once it has been stopped for this long. Starting it before then cancels that, and the next stop counts anew. If it is stopped now, the time starts now.",
+        "x-mint": {
+          "href": "/api-reference/boxes/set-delete-after-stop",
+          "metadata": {
+            "sidebarTitle": "Delete after a stop",
+            "description": "Deletes the box and its files for good once it has been stopped for this long. Starting it before then cancels that, and the next stop counts anew. If it is stopped now, the time starts now."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDeleteAfterStop"
+              },
+              "examples": {
+                "Example": {
+                  "value": {
+                    "delete_after_stopped_seconds": 1209600
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The box. `deletes_at` says when, if it is stopped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "a1b2c3d4e5f6",
+                      "object": "box",
+                      "status": "stopped",
+                      "name": "demo",
+                      "metadata": {},
+                      "resources": {
+                        "cpu": 1,
+                        "memory_mb": 1024,
+                        "disk_mb": null
+                      },
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "snapshot_id": null,
+                      "packages": null,
+                      "repo": null,
+                      "created_at": 1797750000,
+                      "timeout_seconds": null,
+                      "on_timeout": null,
+                      "expires_at": null,
+                      "delete_after_stopped_seconds": 1209600,
+                      "deletes_at": 1798963200,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
+                      "spend_limit": null,
+                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "resources.cpu must be a number between 0.25 and 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Box not found."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "payload_too_large",
+                        "message": "The upload is too large."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "boxes_removeDeleteAfterStop",
+        "tags": [
+          "Boxes"
+        ],
+        "summary": "Keep after a stop",
+        "description": "A stopped box then stays until you delete it.",
+        "x-mint": {
+          "href": "/api-reference/boxes/remove-delete-after-stop",
+          "metadata": {
+            "sidebarTitle": "Keep after a stop",
+            "description": "A stopped box then stays until you delete it."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The box's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{6,64}$"
+            },
+            "example": "a1b2c3d4e5f6"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The box, which stays when it is stopped.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Box"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "id": "a1b2c3d4e5f6",
+                      "object": "box",
+                      "status": "running",
+                      "name": "demo",
+                      "metadata": {},
+                      "resources": {
+                        "cpu": 1,
+                        "memory_mb": 1024,
+                        "disk_mb": null
+                      },
+                      "image": "base",
+                      "image_version": "2026-12-21",
+                      "snapshot_id": null,
+                      "packages": null,
+                      "repo": null,
+                      "created_at": 1797750000,
+                      "timeout_seconds": null,
+                      "on_timeout": null,
+                      "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
+                      "price_per_hour": null,
+                      "cost_so_far": null,
+                      "spend_limit": null,
+                      "preview_url_template": "https://{port}-a1b2c3d4e5f6.kookabox.app/"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no such box, file, image or domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "not_found",
+                        "message": "Box not found."
                       }
                     }
                   }
@@ -2100,6 +2573,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": 10,
@@ -2309,6 +2784,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -2498,6 +2975,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -2733,6 +3212,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -2925,6 +3406,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -3933,6 +4416,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -4171,6 +4656,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -4383,6 +4870,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -4797,6 +5286,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -5346,6 +5837,8 @@
                       "timeout_seconds": null,
                       "on_timeout": null,
                       "expires_at": null,
+                      "delete_after_stopped_seconds": null,
+                      "deletes_at": null,
                       "price_per_hour": null,
                       "cost_so_far": null,
                       "spend_limit": null,
@@ -9899,6 +10392,20 @@
               "null"
             ]
           },
+          "delete_after_stopped_seconds": {
+            "description": "How long after a stop the box is deleted, or `null` when a stopped box stays.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "deletes_at": {
+            "description": "When the box will be deleted unless it is started before, in Unix seconds. `null` while it isn't stopped, or has no such setting. After a stop by itself it can take a minute to show.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "sleep_after_seconds": {
             "description": "After how many seconds without use the box falls asleep, or `null` when it never does.",
             "type": [
@@ -9987,7 +10494,7 @@
                 "type": "null"
               }
             ],
-            "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
+            "description": "Why the box was stopped, until it starts again. `memory`: the box used all its memory, or its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
           },
           "price_per_hour": {
             "description": "What the box costs an hour while it is running, in Australian dollars. A `microvm` box costs 1.5 times as much as a `gvisor` one. `null` while boxes are free, as they are during the preview.",
@@ -10111,6 +10618,8 @@
           "timeout_seconds",
           "on_timeout",
           "expires_at",
+          "delete_after_stopped_seconds",
+          "deletes_at",
           "sleep_after_seconds",
           "slept_at",
           "wake_on_visit",
@@ -10349,6 +10858,20 @@
                     "null"
                   ]
                 },
+                "delete_after_stopped_seconds": {
+                  "description": "How long after a stop the box is deleted, or `null` when a stopped box stays.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "deletes_at": {
+                  "description": "When the box will be deleted unless it is started before, in Unix seconds. `null` while it isn't stopped, or has no such setting. After a stop by itself it can take a minute to show.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
                 "sleep_after_seconds": {
                   "description": "After how many seconds without use the box falls asleep, or `null` when it never does.",
                   "type": [
@@ -10437,7 +10960,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Why we stopped the box, until it starts again. `memory`: its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
+                  "description": "Why the box was stopped, until it starts again. `memory`: the box used all its memory, or its server ran out of memory while the box used more than its reserved part. `balance`: the balance is used up. `spend_limit`: the box has cost as much as it may. `null` when you stopped it, its time was up, or it isn't stopped."
                 },
                 "price_per_hour": {
                   "description": "What the box costs an hour while it is running, in Australian dollars. A `microvm` box costs 1.5 times as much as a `gvisor` one. `null` while boxes are free, as they are during the preview.",
@@ -10561,6 +11084,8 @@
                 "timeout_seconds",
                 "on_timeout",
                 "expires_at",
+                "delete_after_stopped_seconds",
+                "deletes_at",
                 "sleep_after_seconds",
                 "slept_at",
                 "wake_on_visit",
@@ -11000,7 +11525,7 @@
                 "maximum": 8192
               },
               "disk_mb": {
-                "description": "Disk in MB. Default 1024. The preview allows up to 5120, and the plans up to 20480. If the limit can't be applied, the box is still created and `warnings` says so.",
+                "description": "Disk in MB. Default 2048, or 1024 if your account has less than 2048 left. The preview allows up to 5120, and the plans up to 20480. If the limit can't be applied, the box is still created and `warnings` says so.",
                 "type": "integer",
                 "minimum": 512,
                 "maximum": 102400
@@ -11021,8 +11546,14 @@
               "delete"
             ]
           },
+          "delete_after_stopped_seconds": {
+            "description": "Optional. Delete the box and its files for good once it has been stopped for this many seconds, from 3600 to 31536000. Starting it again cancels that, and the next stop counts anew. A paused or sleeping box isn't stopped. Without it, a stopped box stays.",
+            "type": "integer",
+            "minimum": 3600,
+            "maximum": 31536000
+          },
           "sleep_after_seconds": {
-            "description": "Optional. Put the box to sleep after this many seconds without use, from 60 to 86400, or from 300 with `wake_on_visit`. Its files are kept, its programs end, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot or a script that waits for an AI's answer, doesn't count as use. `0` is never. Without it, a new box sleeps after 900 seconds in the free preview, with trial credit and with pay as you go. On the last two, a box with a `start_command` or from a snapshot doesn't.",
+            "description": "Optional. Put the box to sleep after this many seconds without use, from 60 to 86400, or from 300 with `wake_on_visit`. Its files are kept, and usually its programs, and you only pay for disk. Running a command, moving a file or opening a shell wakes it. A program that waits for something, such as a chat bot or a script that waits for an AI's answer, doesn't count as use. `0` is never. Without it, a new box sleeps after 900 seconds in the free preview, with trial credit and with pay as you go. On the last two, a box with a `start_command` or from a snapshot doesn't.",
             "type": "integer",
             "minimum": 0,
             "maximum": 86400
@@ -11467,6 +11998,20 @@
         },
         "required": [
           "timeout_seconds"
+        ]
+      },
+      "SetDeleteAfterStop": {
+        "type": "object",
+        "properties": {
+          "delete_after_stopped_seconds": {
+            "type": "integer",
+            "minimum": 3600,
+            "maximum": 31536000,
+            "description": "Delete the box and its files for good once it has been stopped for this many seconds, from 3600 to 31536000. For a box that is stopped now, the time starts now."
+          }
+        },
+        "required": [
+          "delete_after_stopped_seconds"
         ]
       },
       "SetSpendLimit": {

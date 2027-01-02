@@ -3,6 +3,7 @@ from __future__ import annotations
 from types import TracebackType
 from typing import List
 from urllib.parse import quote
+from uuid import uuid4
 
 import httpx
 
@@ -60,6 +61,7 @@ class AsyncBoxes:
         disk_mb: int | None = None,
         timeout_seconds: int | None = None,
         on_timeout: OnTimeout | None = None,
+        delete_after_stopped_seconds: int | None = None,
         sleep_after_seconds: int | None = None,
         start_command: str | None = None,
         wake_on_visit: bool | None = None,
@@ -68,8 +70,9 @@ class AsyncBoxes:
         secrets: dict[str, str] | None = None,
         protected_sites: dict[str, List[str]] | None = None,
         spend_limit: float | None = None,
+        idempotency_key: str | None = None,
     ) -> AsyncBox:
-        """Makes a box and starts it. If this fails without an answer, list your boxes before you try again: the box may be there.
+        """Makes a box and starts it. When the connection is lost, it asks again by itself, and never makes a second box.
 
         name: a name for you to recognise the box by.
         metadata: your own labels.
@@ -84,6 +87,8 @@ class AsyncBoxes:
         cpu: vCPUs.
         timeout_seconds: end the box after this long, whatever it is doing.
         on_timeout: what happens then. `stop` keeps the files. Default: `stop`.
+        delete_after_stopped_seconds: delete the box and its files for good once it has been stopped for this long, from 3600. Starting it
+            cancels that. Without it, a stopped box stays.
         sleep_after_seconds: put the box to sleep after this long without use, from 60, or from 300 with `wake_on_visit`. Its files are
             kept, and usually its programs. A program that only waits doesn't count as use. `0` is never. Without it, most new boxes sleep
             after 900, but not on a monthly plan.
@@ -95,13 +100,15 @@ class AsyncBoxes:
         protected_sites: protects some of the secrets: the sites each may go to, such as `{"OPENAI_API_KEY": ["api.openai.com"]}`. Programs in the
             box get a stand-in, and the real value is put in on the way to those sites.
         spend_limit: the most this box may cost in its whole life, in Australian dollars.
+        idempotency_key: a text of your own, for when your whole program may start again. The same text with the same options gives back the
+            first box for 24 hours. Use a new one for each box.
         """
         body = create_body(
             name=name, metadata=metadata, image=image, isolation=isolation, snapshot=snapshot, packages=packages, repo=repo, cpu=cpu, memory_mb=memory_mb, disk_mb=disk_mb, timeout_seconds=timeout_seconds,
-            on_timeout=on_timeout, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit,
+            on_timeout=on_timeout, delete_after_stopped_seconds=delete_after_stopped_seconds, sleep_after_seconds=sleep_after_seconds, start_command=start_command, wake_on_visit=wake_on_visit,
             private_previews=private_previews, network=network, secrets=secrets, protected_sites=protected_sites, spend_limit=spend_limit,
         )
-        return AsyncBox(self._http, await self._http.json("POST", "/v1/boxes", body=body, timeout=180))
+        return AsyncBox(self._http, await self._http.json("POST", "/v1/boxes", body=body, timeout=180, once=idempotency_key or str(uuid4())))
 
     async def get(self, id: str) -> AsyncBox:
         return AsyncBox(self._http, await self._http.json("GET", "/v1/boxes/" + quote(id, safe=""), timeout=60))
