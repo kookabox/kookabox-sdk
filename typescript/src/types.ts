@@ -288,3 +288,57 @@ export interface Balance {
   plan: number | null;
   paid: number | null;
 }
+
+/** How something was done. `agent`: through the MCP server. `visitor`: someone who opened a preview link. `kookabox`: by us. */
+export type AuditBy = "dashboard" | "api_key" | "agent" | "visitor" | "kookabox";
+
+export interface AuditLogOptions {
+  /** Only about this box. It can be deleted already. */
+  boxId?: string;
+  /** Only actions that begin with this word, such as `box`, `command`, `file`, `secret` or `api_key`. */
+  about?: string;
+  by?: AuditBy;
+  /** Only what this person did, with their API keys too. */
+  personId?: string;
+  apiKeyId?: string;
+  /** Not before this time: a `Date`, or Unix seconds. */
+  since?: Date | number;
+  /** Before this time. */
+  until?: Date | number;
+  /** The most entries to get. Default: 50. */
+  limit?: number;
+  /** The id of the last entry you have, to get older ones. */
+  startingAfter?: string;
+}
+
+/** One thing that someone did. */
+export interface AuditEntry {
+  id: string;
+  createdAt: number;
+  /** What was done, such as `box.deleted`, `command.run` or `secret.set`. New ones are added over time. */
+  action: string;
+  by: {
+    type: AuditBy;
+    /** For an API key, the person who made it. */
+    person: Creator | null;
+    apiKey: { id: string; name: string | null } | null;
+    /** The AI app, by the name it gives itself. Anyone can choose that name. */
+    app: string | null;
+  };
+  /** With the name it had at that time. */
+  box: { id: string; name: string | null } | null;
+  /** More about it, depending on the action. A changed setting has `from` and `to`. */
+  details: Record<string, unknown>;
+  /** The command, if your account records commands: at most 2,000 characters, without the secrets we found in it. */
+  command: string | null;
+  /** The path of a written file, if your account records commands. */
+  path: string | null;
+  /** `started`: a command that still runs, or whose end we didn't see. */
+  status: "started" | "done" | "failed";
+  exitCode: number | null;
+  /** Why a command failed without a result, such as `timed_out`. */
+  error: string | null;
+  /** How long a command took. */
+  seconds: number | null;
+  requestId: string | null;
+}

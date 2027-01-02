@@ -2,6 +2,10 @@
 
 `kookabox` on npm, newest first. How to use it: [docs.kookabox.dev/start/typescript-sdk](https://docs.kookabox.dev/start/typescript-sdk).
 
+## 0.2.12 (2027-01-02)
+
+- `kooka.auditLog.list()` shows who did what in your account, and when, and how each command ended: for one box, one person, one API key or a time.
+
 ## 0.2.11 (2027-01-02)
 
 - `kooka.boxes.create()` never makes a second box when its answer gets lost: it asks again by itself, with the same key.

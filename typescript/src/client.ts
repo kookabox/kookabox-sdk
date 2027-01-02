@@ -1,3 +1,4 @@
+import { AuditLog } from "./audit-log.js";
 import { Box } from "./box.js";
 import { KookaBoxError } from "./errors.js";
 import { Http, type CallOptions } from "./http.js";
@@ -16,6 +17,7 @@ export interface KookaBoxOptions {
 const env = (name: string): string | undefined => (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name];
 
 export class KookaBox {
+  readonly auditLog: AuditLog;
   readonly boxes: Boxes;
   readonly images: Images;
   readonly snapshots: Snapshots;
@@ -34,6 +36,7 @@ export class KookaBox {
       throw new KookaBoxError("invalid_options", "baseUrl must start with https://, so nobody can read your API key on the way.");
     }
     this.#http = new Http(key, base, options.fetch ?? ((input, init) => fetch(input, init)));
+    this.auditLog = new AuditLog(this.#http);
     this.boxes = new Boxes(this.#http);
     this.images = new Images(this.#http);
     this.snapshots = new Snapshots(this.#http);

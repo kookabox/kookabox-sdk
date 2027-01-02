@@ -53,6 +53,10 @@ describe("the SDK and the API", () => {
     await kooka.images.list();
     await kooka.images.get("base");
     await kooka.balance();
+    const [entry] = await kooka.auditLog.list({ boxId: "text", about: "box", by: "agent", personId: "a", apiKeyId: "b", since: 1, until: new Date(2500), startingAfter: "c", limit: 1 });
+    assert.equal(entry!.by.person!.name, "text");
+    const known = api.paths["/v1/audit-log"].get.parameters.map((p: any) => p.name);
+    assert.deepEqual([...fake.seen.at(-1)!.query.keys()].sort(), known.sort());
     await box.delete();
 
     const all = Object.values<any>(api.paths).flatMap((methods) => Object.values<any>(methods)).filter((op) => op.responses).map((op) => op.operationId as string);
@@ -122,7 +126,7 @@ describe("the SDK and the API", () => {
       CreateBoxOptions: { type: "object", properties: { ...create, ...resources.properties } },
       RunOptions: { type: "object", properties: run },
       ProgramData: schemas.Program,
-      SnapshotData: schemas.Snapshot,
+      SnapshotData: schemas.Snapshot, AuditEntry: schemas.AuditEntry,
       StartProgramOptions: { type: "object", properties: start },
     };
     for (const [name, schema] of Object.entries(pairs)) compare(name, checker.getDeclaredTypeOfSymbol(exported.find((s) => s.name === name)!), schema);

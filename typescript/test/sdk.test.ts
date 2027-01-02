@@ -157,6 +157,21 @@ describe("when something goes wrong", () => {
   });
 });
 
+describe("the audit log", () => {
+  const page = (ids: string[], has_more: boolean) => ({ body: JSON.stringify({ object: "list", data: ids.map((id) => ({ id, exit_code: 3, by: { api_key: null } })), has_more }) });
+  const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => "log_" + (from + i));
+
+  it("gets older entries until there are enough, without gaps", async () => {
+    const fake = await fakeApi(page(ids(0, 100), true), page(ids(100, 20), true), page(ids(0, 3), false));
+    const log = new KookaBox({ apiKey: "kb_live_test", baseUrl: fake.url }).auditLog;
+    assert.deepEqual((await log.list({ limit: 120 })).map((e) => e.id), ids(0, 120));
+    assert.deepEqual(fake.seen.map((s) => [s.query.get("limit"), s.query.get("starting_after")]), [["100", null], ["20", "log_99"]]);
+    const [first, ...rest] = await log.list({ since: new Date(1500), until: new Date(1500) });
+    assert.deepEqual([first!.exitCode, rest.length], [3, 2]);
+    assert.deepEqual(Object.fromEntries(fake.seen[2]!.query), { from: "1", to: "2", limit: "50" });
+  });
+});
+
 describe("a box", () => {
   it("keeps the customer's own names, and what the last call said", async () => {
     const fake = await fakeApi(boxWith({ metadata: { my_label: "a_b" }, warnings: ["w"] }), boxWith({ status: "stopped", warnings: undefined }));

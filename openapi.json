@@ -41,6 +41,10 @@
       "description": "See what is left to spend."
     },
     {
+      "name": "Audit log",
+      "description": "See who did what, and when."
+    },
+    {
       "name": "Domains",
       "description": "Show boxes at names under your own domain."
     }
@@ -8981,6 +8985,271 @@
         }
       }
     },
+    "/v1/audit-log": {
+      "get": {
+        "operationId": "auditLog_list",
+        "tags": [
+          "Audit log"
+        ],
+        "summary": "List the audit log",
+        "description": "Returns who did what in your account, newest first. In a team, admins see everything and members what is about their own boxes. See [Audit log](/guides/audit-log) for what is recorded and how long we keep it.",
+        "x-mint": {
+          "href": "/api-reference/audit-log/list",
+          "metadata": {
+            "sidebarTitle": "List the audit log",
+            "description": "Returns who did what in your account, newest first. In a team, admins see everything and members what is about their own boxes. See [Audit log](/guides/audit-log) for what is recorded and how long we keep it."
+          }
+        },
+        "parameters": [
+          {
+            "name": "box_id",
+            "in": "query",
+            "required": false,
+            "description": "Only about this box. It can be deleted already.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "about",
+            "in": "query",
+            "required": false,
+            "description": "Only actions that begin with this word: `box`, `command`, `program`, `file`, `terminal`, `secret`, `snapshot`, `domain`, `api_key`, `team`, `billing`, `account` or `audit_log`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "description": "Only what was done this way.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dashboard",
+                "api_key",
+                "agent",
+                "visitor",
+                "kookabox"
+              ]
+            }
+          },
+          {
+            "name": "person_id",
+            "in": "query",
+            "required": false,
+            "description": "Only what this person did, with their API keys too.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "api_key_id",
+            "in": "query",
+            "required": false,
+            "description": "Only what was done with this API key.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Not before this time, in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Before this time, in Unix seconds.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "starting_after",
+            "in": "query",
+            "required": false,
+            "description": "The id of the last entry you have, to get older ones.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many, from 1 to 100. Default 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEntryList"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "log_5f2b8c1d9e3a4b6c7d8e9f01",
+                          "object": "audit_log_entry",
+                          "created_at": 1799000000,
+                          "action": "command.run",
+                          "by": {
+                            "type": "api_key",
+                            "person": {
+                              "id": "user_2abc",
+                              "name": "Sam",
+                              "self": true,
+                              "left": false
+                            },
+                            "api_key": {
+                              "id": "key_3xK9",
+                              "name": "production"
+                            },
+                            "app": null
+                          },
+                          "box": {
+                            "id": "a1b2c3d4e5f6",
+                            "name": "demo"
+                          },
+                          "details": {
+                            "user": "sandbox"
+                          },
+                          "command": null,
+                          "path": null,
+                          "status": "done",
+                          "exit_code": 1,
+                          "error": null,
+                          "seconds": 3.2,
+                          "request_id": "0d5c0c1e-7f0a-4c53-9a53-0f2c3c9d1b11"
+                        }
+                      ],
+                      "has_more": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request isn't valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_request",
+                        "message": "resources.cpu must be a number between 0.25 and 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "unauthorized",
+                        "message": "Invalid API key or session."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`), or too many commands or uploads at once in this box (`too_many_commands`, `too_many_uploads`). Wait for `Retry-After` seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "rate_limited",
+                        "message": "Too many requests. Retry in 12s."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Something failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "upstream_error",
+                        "message": "The sandbox service returned an error."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "KookaBox can't be reached right now. Try again shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "Example": {
+                    "value": {
+                      "error": {
+                        "code": "sandbox_service_unavailable",
+                        "message": "The sandbox service is not reachable. Try again shortly."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/domains": {
       "get": {
         "operationId": "domains_list",
@@ -11156,6 +11425,448 @@
           "trial",
           "plan",
           "paid"
+        ]
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "object": {
+            "type": "string",
+            "const": "audit_log_entry"
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "When it happened, in Unix seconds."
+          },
+          "action": {
+            "type": "string",
+            "description": "What was done, such as `box.deleted`, `command.run` or `secret.set`. We add new ones over time."
+          },
+          "by": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "dashboard",
+                  "api_key",
+                  "agent",
+                  "visitor",
+                  "kookabox"
+                ],
+                "description": "How it was done. `agent`: through the MCP server. `visitor`: someone who opened a preview link. `kookabox`: by us."
+              },
+              "person": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "self": {
+                        "type": "boolean",
+                        "description": "It was you."
+                      },
+                      "left": {
+                        "type": "boolean",
+                        "description": "They left the team."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "self",
+                      "left"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Who did it. For an API key, the person who made the key."
+              },
+              "api_key": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "app": {
+                "description": "The AI app, by the name it gives itself. Anyone can choose that name.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "person",
+              "api_key",
+              "app"
+            ]
+          },
+          "box": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Its name at that time.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "details": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "More about it, depending on the action. A changed setting has `from` and `to`."
+          },
+          "command": {
+            "description": "The command, if the account records commands. At most 2,000 characters, without the secrets we found in it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "path": {
+            "description": "The path of a written file, if the account records commands.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "started",
+              "done",
+              "failed"
+            ],
+            "description": "`started`: a command that still runs, or whose end we didn't see."
+          },
+          "exit_code": {
+            "description": "Of a command.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "error": {
+            "description": "Why a command failed without a result, such as `timed_out`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seconds": {
+            "description": "How long a command took.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "object",
+          "created_at",
+          "action",
+          "by",
+          "box",
+          "details",
+          "command",
+          "path",
+          "status",
+          "exit_code",
+          "error",
+          "seconds",
+          "request_id"
+        ]
+      },
+      "AuditEntryList": {
+        "type": "object",
+        "properties": {
+          "object": {
+            "type": "string",
+            "const": "list"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "object": {
+                  "type": "string",
+                  "const": "audit_log_entry"
+                },
+                "created_at": {
+                  "type": "integer",
+                  "description": "When it happened, in Unix seconds."
+                },
+                "action": {
+                  "type": "string",
+                  "description": "What was done, such as `box.deleted`, `command.run` or `secret.set`. We add new ones over time."
+                },
+                "by": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "dashboard",
+                        "api_key",
+                        "agent",
+                        "visitor",
+                        "kookabox"
+                      ],
+                      "description": "How it was done. `agent`: through the MCP server. `visitor`: someone who opened a preview link. `kookabox`: by us."
+                    },
+                    "person": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "self": {
+                              "type": "boolean",
+                              "description": "It was you."
+                            },
+                            "left": {
+                              "type": "boolean",
+                              "description": "They left the team."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "self",
+                            "left"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Who did it. For an API key, the person who made the key."
+                    },
+                    "api_key": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "app": {
+                      "description": "The AI app, by the name it gives itself. Anyone can choose that name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "person",
+                    "api_key",
+                    "app"
+                  ]
+                },
+                "box": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "Its name at that time.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "details": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {},
+                  "description": "More about it, depending on the action. A changed setting has `from` and `to`."
+                },
+                "command": {
+                  "description": "The command, if the account records commands. At most 2,000 characters, without the secrets we found in it.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "description": "The path of a written file, if the account records commands.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "started",
+                    "done",
+                    "failed"
+                  ],
+                  "description": "`started`: a command that still runs, or whose end we didn't see."
+                },
+                "exit_code": {
+                  "description": "Of a command.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "error": {
+                  "description": "Why a command failed without a result, such as `timed_out`.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "seconds": {
+                  "description": "How long a command took.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "request_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "object",
+                "created_at",
+                "action",
+                "by",
+                "box",
+                "details",
+                "command",
+                "path",
+                "status",
+                "exit_code",
+                "error",
+                "seconds",
+                "request_id"
+              ]
+            },
+            "description": "Newest first."
+          },
+          "has_more": {
+            "type": "boolean",
+            "description": "There are older ones. Ask again with `starting_after` set to the last id."
+          }
+        },
+        "required": [
+          "object",
+          "data",
+          "has_more"
         ]
       },
       "Image": {

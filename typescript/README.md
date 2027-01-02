@@ -125,6 +125,16 @@ const another = await kooka.boxes.create({ snapshot: snapshot.id });
 
 A box from a snapshot also gets its start command, sleep setting and limit on connections, unless you give others. Secrets aren't saved: give them again. But a key that you wrote into a file is saved with the file. What else to know: [the guide](https://docs.kookabox.dev/guides/snapshots).
 
+## See who did what
+
+```ts
+for (const entry of await kooka.auditLog.list({ boxId: box.id, limit: 20 })) {
+  console.log(new Date(entry.createdAt * 1000), entry.action, entry.by.person?.name, entry.by.app, entry.exitCode);
+}
+```
+
+The newest come first, and deleted boxes are in it too. The commands themselves are only there if an admin turned that on in the dashboard. What is recorded, and for how long: [the guide](https://docs.kookabox.dev/guides/audit-log).
+
 ## When something goes wrong
 
 ```ts

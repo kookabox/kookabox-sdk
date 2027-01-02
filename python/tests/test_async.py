@@ -147,7 +147,7 @@ def test_both_clients_have_the_same_methods() -> None:
     names -= {"KookaBoxError", "PackagesToInstall", "RepoToDownload", "NetworkToSet"}
     plain = {n for n in names if not n.startswith("Async")}
     assert {n for n in names if n.startswith("Async")} == {"Async" + n for n in plain}
-    assert len(plain) == 10
+    assert len(plain) == 11
 
     def text(value: Any) -> str:
         return str(value).replace("Async", "")

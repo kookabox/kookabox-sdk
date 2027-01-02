@@ -1,13 +1,19 @@
+from ._async_audit_log import AsyncAuditLog
 from ._async_box import AsyncBox, AsyncBoxFiles, AsyncBoxSecrets
 from ._async_client import AsyncBoxes, AsyncImages, AsyncKookaBox
 from ._async_programs import AsyncBoxPrograms, AsyncProgram
 from ._async_snapshots import AsyncSnapshot, AsyncSnapshots
+from ._audit_log import AuditLog
 from ._box import Box, BoxFiles, BoxSecrets
 from ._client import Boxes, Images, KookaBox
 from ._errors import KookaBoxError
 from ._programs import BoxPrograms, Program
 from ._snapshots import Snapshot, Snapshots
 from ._types import (
+    AuditBox,
+    AuditBy,
+    AuditEntry,
+    AuditKey,
     Balance,
     BoxNetwork,
     BoxStatus,
@@ -37,6 +43,7 @@ from ._types import (
 from ._version import __version__
 
 __all__ = [
+    "AsyncAuditLog",
     "AsyncBox",
     "AsyncBoxFiles",
     "AsyncBoxPrograms",
@@ -47,6 +54,11 @@ __all__ = [
     "AsyncProgram",
     "AsyncSnapshot",
     "AsyncSnapshots",
+    "AuditBox",
+    "AuditBy",
+    "AuditEntry",
+    "AuditKey",
+    "AuditLog",
     "Balance",
     "Box",
     "BoxFiles",
