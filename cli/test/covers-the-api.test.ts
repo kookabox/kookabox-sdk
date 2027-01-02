@@ -22,10 +22,10 @@ const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"] };
 const COMMANDS = `
 ls
 show text
-create --name a --label k=v --image base --full-linux --snapshot text --npm x --pip y --repo a/b --branch c --cpu 1 --memory 1024 --disk 1024 --delete-after 60 --sleep 300 --start c --wake --private --allow a.com --secret MY_KEY --protect MY_KEY=a.com,b.com --spend-limit 1
-set text --sleep 600 --wake --start c --delete-after 60 --spend-limit 1 --allow a.com --private --secret MY_KEY --protect MY_KEY=a.com --remove-secret OLD
+create --name a --label k=v --image base --full-linux --snapshot text --npm x --pip y --repo a/b --branch c --cpu 1 --memory 1024 --disk 1024 --delete-after 60 --delete-after-stop 3600 --sleep 300 --start c --wake --private --allow a.com --secret MY_KEY --protect MY_KEY=a.com,b.com --spend-limit 1
+set text --sleep 600 --wake --start c --delete-after 60 --delete-after-stop 3600 --spend-limit 1 --allow a.com --private --secret MY_KEY --protect MY_KEY=a.com --remove-secret OLD
 set text --new-link
-set text --sleep off --start off --time-limit off --spend-limit off
+set text --sleep off --start off --time-limit off --delete-after-stop off --spend-limit off
 start text
 stop text
 pause text

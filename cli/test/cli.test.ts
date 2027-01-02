@@ -224,7 +224,9 @@ describe("boxes", { concurrency: 4 }, () => {
     assert.deepEqual(await set("--delete-after", "3600", "--spend-limit", "2.5", "--allow", "a.com,packages"), [0, 'POST /timeout {"timeout_seconds":3600,"on_timeout":"delete"}', 'POST /spend-limit {"spend_limit":2.5}', 'POST /network {"mode":"list","allow":["a.com","packages"]}']);
     assert.deepEqual(await set("--time-limit", "60", "--internet", "--public"), [0, 'POST /timeout {"timeout_seconds":60,"on_timeout":"stop"}', 'POST /network {"mode":"open"}', 'POST /preview-access {"private":false}']);
     assert.deepEqual(await set("--new-link", "--no-internet", "--remove-secret", "OLD"), [0, 'POST /network {"mode":"none"}', 'POST /preview-access {"new_key":true}', "DELETE /secrets/OLD"]);
-    for (const wrong of [[], ["--sleep", "x"], ["--wake"], ["--private", "--public"], ["--internet", "--no-internet"], ["--time-limit", "60", "--delete-after", "60"], ["--secret", "NOT_SET", "--sleep", "600"]]) assert.deepEqual(await set(...wrong), [2], wrong.join(" "));
+    assert.deepEqual(await set("--delete-after-stop", "86400"), [0, 'POST /delete-after-stop {"delete_after_stopped_seconds":86400}']);
+    assert.deepEqual(await set("--delete-after-stop", "off"), [0, "DELETE /delete-after-stop"]);
+    for (const wrong of [[], ["--delete-after-stop", "x"], ["--sleep", "x"], ["--wake"], ["--private", "--public"], ["--internet", "--no-internet"], ["--time-limit", "60", "--delete-after", "60"], ["--secret", "NOT_SET", "--sleep", "600"]]) assert.deepEqual(await set(...wrong), [2], wrong.join(" "));
   });
 
   it("sets secrets without showing them, and says what was done before an error", async () => {
