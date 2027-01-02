@@ -19,6 +19,8 @@ Data = Union[str, bytes, bytearray, IO[bytes]]
 TRIES = 3
 LONGEST_WAIT = 30.0
 """Longer than this isn't waited for: the caller gets the error."""
+STILL_BUSY = 180.0
+"""How long to ask again while the API still works on the first request."""
 QUIET = 60.0
 """A live answer sends something at least every 20 seconds. After this long without anything, the connection is lost."""
 PART = 65536
@@ -34,8 +36,8 @@ class _HttpBase:
         self._headers: Callable[[], dict[str, str]] = lambda: {"authorization": "Bearer " + key, "user-agent": "kookabox-python/" + __version__}
         self._base = base
 
-    def _call(self, method: str, path: str, timeout: float | None, body: dict[str, Any] | None, params: dict[str, str | None] | None, data: Data | None) -> _Call:
-        return _Call(method, self._base + path, self._headers(), timeout, body, params, data)
+    def _call(self, method: str, path: str, timeout: float | None, body: dict[str, Any] | None, params: dict[str, str | None] | None, data: Data | None, once: str | None = None) -> _Call:
+        return _Call(method, self._base + path, self._headers(), timeout, body, params, data, once)
 
 
 class Http(_HttpBase):
@@ -48,11 +50,11 @@ class Http(_HttpBase):
         if self._ours:
             self._client.close()
 
-    def json(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> Any:
-        return _read_json(*self.send(method, path, timeout=timeout, body=body, params=params, data=data))
+    def json(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None, once: str | None = None) -> Any:
+        return _read_json(*self.send(method, path, timeout=timeout, body=body, params=params, data=data, once=once))
 
-    def send(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> tuple[int, bytes]:
-        call = self._call(method, path, timeout, body, params, data)
+    def send(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None, once: str | None = None) -> tuple[int, bytes]:
+        call = self._call(method, path, timeout, body, params, data, once)
         while True:
             res: httpx.Response | None = None
             try:
@@ -97,14 +99,14 @@ class AsyncHttp(_HttpBase):
         if self._ours:
             await self._client.aclose()
 
-    async def json(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> Any:
-        return _read_json(*await self.send(method, path, timeout=timeout, body=body, params=params, data=data))
+    async def json(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None, once: str | None = None) -> Any:
+        return _read_json(*await self.send(method, path, timeout=timeout, body=body, params=params, data=data, once=once))
 
-    async def send(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None) -> tuple[int, bytes]:
+    async def send(self, method: str, path: str, *, timeout: float | None, body: dict[str, Any] | None = None, params: dict[str, str | None] | None = None, data: Data | None = None, once: str | None = None) -> tuple[int, bytes]:
         if data is None:
-            call = self._call(method, path, timeout, body, params, data)
+            call = self._call(method, path, timeout, body, params, data, once)
         else:  # In a thread: finding the size of a compressed file reads all of it.
-            call = await asyncio.to_thread(self._call, method, path, timeout, body, params, data)
+            call = await asyncio.to_thread(self._call, method, path, timeout, body, params, data, once)
         while True:
             res: httpx.Response | None = None
             try:
@@ -141,12 +143,14 @@ class AsyncHttp(_HttpBase):
 
 
 class _Call:
-    """One call: what to send, and whether to try again. Only reading is repeated after a failure. Another call may have worked,
-    and would then happen twice."""
+    """One call: what to send, and whether to try again. Only reading is repeated after a failure, and a call with `once`: it is sent as
+    Idempotency-Key, and the API then does it only once. Another call may have worked, and would then happen twice."""
 
     def __init__(
-        self, method: str, url: str, headers: dict[str, str], timeout: float | None, body: dict[str, Any] | None, params: dict[str, str | None] | None, data: Data | None
+        self, method: str, url: str, headers: dict[str, str], timeout: float | None, body: dict[str, Any] | None, params: dict[str, str | None] | None, data: Data | None, once: str | None = None
     ) -> None:
+        if once is not None:
+            headers["idempotency-key"] = once
         self.content: bytes | _File | None = None
         if body is not None:
             self.content = jsonlib.dumps({k: v for k, v in body.items() if v is not None}).encode()
@@ -166,17 +170,21 @@ class _Call:
             "timeout": httpx.Timeout(timeout or FILES, connect=30),
         }
         self._reads = method == "GET"
+        self._once = once is not None
+        self._busy_until = time.monotonic() + STILL_BUSY
         self._tries = 0
 
     def after_failure(self, err: httpx.TransportError, res: httpx.Response | None) -> float:
         """How many seconds to wait before the next try. Raises when there is none."""
         self._tries += 1
-        if self._reads and self._tries < TRIES and not isinstance(err, _LATE):
+        if (self._reads or self._once) and self._tries < TRIES and not isinstance(err, _LATE):
             return 0.5 * self._tries
         raise _lost(err, res) from err
 
     def after_error(self, res: httpx.Response, answer: bytes) -> float:
         """The same, for an answer that is an error."""
+        if self._once and res.status_code == 409 and time.monotonic() < self._busy_until and _error_of(409, answer).code == "create_in_progress":
+            return min(_seconds(res.headers.get("retry-after"), 1.0), LONGEST_WAIT)
         self._tries += 1
         # After a 429 the call never ran, so any call may be repeated.
         again = res.status_code == 429 or (self._reads and res.status_code in (502, 503))

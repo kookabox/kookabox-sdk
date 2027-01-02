@@ -5,11 +5,13 @@ export type CallOptions = {
   /** Stops the call. A command from `run()` is then stopped too. */
   signal?: AbortSignal;
 };
-type Call = CallOptions & { query?: Record<string, string | undefined>; json?: unknown; bytes?: Uint8Array | ArrayBuffer | Blob | string; timeoutMs?: number };
+type Call = CallOptions & { query?: Record<string, string | undefined>; json?: unknown; bytes?: Uint8Array | ArrayBuffer | Blob | string; timeoutMs?: number; /** Sent as Idempotency-Key: the API then does it only once, so it may be repeated. */ once?: string };
 
 const TRIES = 3;
 /** Longer than this isn't waited for: the caller gets the error. */
 const LONGEST_WAIT_MS = 30_000;
+/** How long to ask again while the API still works on the first request. */
+const STILL_BUSY_MS = 180_000;
 
 /** A live answer sends something at least every 20 seconds. After this long without anything, the connection is lost. */
 const QUIET_MS = 60_000;
@@ -71,8 +73,9 @@ export class Http {
     return (await this.send("GET", path, call)).body;
   }
 
-  /** Only reading is repeated after a failure. Another call may have worked, and would then happen twice. */
+  /** Only reading, and a call with `once`, is repeated after a failure. Another call may have worked, and would then happen twice. */
   async send(method: string, path: string, { signal, timeoutMs, ...call }: Call): Promise<{ status: number; body: Uint8Array }> {
+    const busyUntil = Date.now() + STILL_BUSY_MS;
     for (let tries = 1; ; tries++) {
       const stop = stopper(signal, timeoutMs);
       let res: Response | undefined, body: Uint8Array;
@@ -81,7 +84,7 @@ export class Http {
         body = await readAll(res, stop.signal);
       } catch (err) {
         if (stop.signal.aborted) throw stop.signal.reason;
-        if (method === "GET" && tries < TRIES) {
+        if ((method === "GET" || call.once) && tries < TRIES) {
           await wait(500 * tries, signal);
           continue;
         }
@@ -90,6 +93,11 @@ export class Http {
         stop.done();
       }
       if (res.ok) return { status: res.status, body };
+      if (call.once && res.status === 409 && Date.now() < busyUntil && errorOf(409, body).code === "create_in_progress") {
+        await wait(1000 * (Number(res.headers.get("retry-after")) || 1), signal);
+        tries--;
+        continue;
+      }
       await wait(waitAfter(res, body, method, tries), signal);
     }
   }
@@ -116,10 +124,11 @@ export class Http {
     }
   }
 
-  #request(method: string, path: string, { query, json, bytes }: Call, signal: AbortSignal): Promise<Response> {
+  #request(method: string, path: string, { query, json, bytes, once }: Call, signal: AbortSignal): Promise<Response> {
     const url = new URL(this.#base + path);
     for (const [key, value] of Object.entries(query ?? {})) if (value !== undefined) url.searchParams.set(key, value);
     const headers: Record<string, string> = { authorization: "Bearer " + this.#key, "user-agent": "kookabox-ts/" + VERSION };
+    if (once !== undefined) headers["idempotency-key"] = once;
     if (json !== undefined) headers["content-type"] = "application/json";
     if (bytes !== undefined) headers["content-type"] = "application/octet-stream";
     const body = (json !== undefined ? JSON.stringify(json) : bytes) as RequestInit["body"];

@@ -50,7 +50,7 @@ describe("the client", () => {
 
   it("doesn't take the key to another address", async () => {
     const other = await fakeApi();
-    const fake = await fakeApi({ status: 307, headers: { location: other.url + "/v1/boxes" } });
+    const fake = await fakeApi(...Array(3).fill({ status: 307, headers: { location: other.url + "/v1/boxes" } }));
     await assert.rejects(open(fake.url).boxes.create(), fails("connection_failed"));
     assert.equal(other.seen.length, 0);
   });
@@ -105,10 +105,41 @@ describe("when something goes wrong", () => {
     await assert.rejects(open(down.url).boxes.list(), fails("upstream_error", 502));
     assert.equal(down.seen.length, 3);
     for (const [answer, code, status] of [[{ hangUp: true }, "connection_failed", undefined], [problem(503, "upstream_error"), "upstream_error", 503]] as const) {
-      const fake = await fakeApi(answer);
+      const fake = await fakeApi(boxWith({}), answer);
+      const box = await open(fake.url).boxes.get("text");
+      await assert.rejects(box.run("ls"), fails(code, status));
+      assert.equal(fake.seen.length, 2);
+    }
+  });
+
+  it("makes a box only once: asks again with the same key when the answer is lost", async () => {
+    const busy = problem(409, "create_in_progress", { "retry-after": "0.01" });
+    const lost = await fakeApi({ hangUp: true }, ...Array(5).fill(busy), { ...boxWith({ name: "first" }), breaks: true }, boxWith({ name: "first" }));
+    assert.equal((await open(lost.url).boxes.create({ name: "first" })).name, "first");
+    const keys = lost.seen.map((s) => s.headers["idempotency-key"]);
+    assert.equal(lost.seen.length, 8);
+    assert.match(String(keys[0]), /^[\w-]{36}$/);
+    assert.equal(new Set(keys).size, 1);
+    assert.equal(new Set(lost.seen.map((s) => s.body)).size, 1);
+
+    const two = await fakeApi();
+    await open(two.url).boxes.create();
+    await open(two.url).boxes.create();
+    await open(two.url).boxes.create({}, { idempotencyKey: "order-7" });
+    await open(two.url).boxes.get("text");
+    const sent = two.seen.map((s) => s.headers["idempotency-key"]);
+    assert.notEqual(sent[0], sent[1]);
+    assert.deepEqual(sent.slice(2), ["order-7", undefined]);
+
+    // An error from the API is final: the box may have been made, and the key is free again.
+    for (const [status, code] of [[503, "sandbox_service_unavailable"], [502, "upstream_error"], [409, "machine_full"], [410, "box_deleted"]] as const) {
+      const fake = await fakeApi(problem(status, code));
       await assert.rejects(open(fake.url).boxes.create(), fails(code, status));
       assert.equal(fake.seen.length, 1);
     }
+    const down = await fakeApi(...Array(3).fill({ hangUp: true }));
+    await assert.rejects(open(down.url).boxes.create(), fails("connection_failed"));
+    assert.equal(down.seen.length, 3);
   });
 
   it("waits after 'too many requests', also before making a box, but not for long", async () => {

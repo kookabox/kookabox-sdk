@@ -130,13 +130,45 @@ def test_repeats_reading_and_nothing_that_could_happen_twice(fake: Any, quick: l
     with Fails("connection_failed"):
         client(api.url).boxes.list()
     assert len(api.seen) == 3
-    api = fake(lost, problem(503, "sandbox_service_unavailable"))
-    kooka = client(api.url)
+    api = fake(box_with(), lost, problem(503, "sandbox_service_unavailable"))
+    box = client(api.url).boxes.get("text")
     with Fails("connection_failed"):
-        kooka.boxes.create()
+        box.run("ls")
     with Fails("sandbox_service_unavailable", 503):
-        kooka.boxes.create()
-    assert len(api.seen) == 2
+        box.run("ls")
+    assert len(api.seen) == 3
+
+
+def test_makes_a_box_only_once_and_asks_again_with_the_same_key(fake: Any, quick: list[float], client: Any) -> None:
+    lost = Answer(hang_up=True)
+    busy = [problem(409, "create_in_progress", retry_after="3")] * 5
+    api = fake(lost, *busy, lost, box_with(name="first"))
+    assert client(api.url).boxes.create(name="first").name == "first"
+    assert (len(api.seen), quick) == (8, [0.5, 3, 3, 3, 3, 3, 1.0])
+    keys = {s.headers["idempotency-key"] for s in api.seen}
+    assert len(keys) == 1 and len(keys.pop()) == 36
+    assert len({s.body for s in api.seen}) == 1
+
+    api = fake()
+    kooka = client(api.url)
+    kooka.boxes.create()
+    kooka.boxes.create()
+    kooka.boxes.create(idempotency_key="order-7")
+    kooka.boxes.get("text")
+    first, second, own, read = (s.headers.get("idempotency-key") for s in api.seen)
+    assert first != second
+    assert (own, read) == ("order-7", None)
+
+    # An error from the API is final: the box may have been made, and the key is free again.
+    for status, code in ((503, "sandbox_service_unavailable"), (502, "upstream_error"), (409, "machine_full"), (410, "box_deleted")):
+        api = fake(problem(status, code))
+        with Fails(code, status):
+            client(api.url).boxes.create()
+        assert len(api.seen) == 1
+    api = fake(lost, lost, lost)
+    with Fails("connection_failed"):
+        client(api.url).boxes.create()
+    assert len(api.seen) == 3
 
 
 def test_waits_after_too_many_requests_but_not_for_long(fake: Any, quick: list[float], client: Any) -> None:

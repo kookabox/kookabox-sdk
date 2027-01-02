@@ -126,6 +126,19 @@ export class Box {
     return this.#update("DELETE", "/timeout", undefined, options);
   }
 
+  /**
+   * Deletes the box and its files for good once it has been stopped for this long, from 3600. Starting it cancels that, and the next stop
+   * counts anew. If it is stopped now, the time starts now. A paused or sleeping box isn't stopped.
+   */
+  setDeleteAfterStop(seconds: number, options?: CallOptions): Promise<this> {
+    return this.#update("POST", "/delete-after-stop", { delete_after_stopped_seconds: seconds }, options);
+  }
+
+  /** A stopped box then stays until you delete it. */
+  removeDeleteAfterStop(options?: CallOptions): Promise<this> {
+    return this.#update("DELETE", "/delete-after-stop", undefined, options);
+  }
+
   /** Puts the box to sleep after this long without use, from 60 seconds, or from 300 while visitors can wake it. `wakeOnVisit` gives visitors of a preview link a Start button, and needs a start command. */
   setSleep(sleepAfterSeconds: number, { wakeOnVisit, ...options }: { wakeOnVisit?: boolean } & CallOptions = {}): Promise<this> {
     return this.#update("POST", "/sleep", { sleep_after_seconds: sleepAfterSeconds, wake_on_visit: wakeOnVisit }, options);

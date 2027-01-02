@@ -27,14 +27,15 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
     kooka = sdk.KookaBox("kb_live_test", base_url=api.url)
     box = kooka.boxes.create(
         name="a", metadata={"my_key": "b"}, image="base", isolation="gvisor", snapshot="snap_0123456789ab", packages={"npm": ["x"], "pip": ["y"]}, repo={"name": "a/b", "branch": "c"}, cpu=1, memory_mb=1024, disk_mb=1024, timeout_seconds=60,
-        on_timeout="stop", sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, network={"mode": "list", "allow": ["a.com"]}, secrets={"MY_KEY": "d"}, protected_sites={"MY_KEY": ["a.com"]}, spend_limit=1,
+        on_timeout="stop", delete_after_stopped_seconds=3600, sleep_after_seconds=300, start_command="c", wake_on_visit=True, private_previews=True, network={"mode": "list", "allow": ["a.com"]}, secrets={"MY_KEY": "d"}, protected_sites={"MY_KEY": ["a.com"]}, spend_limit=1,
     )
     assert box.metadata == {"my_label": "x"}
     kooka.boxes.list()
     kooka.boxes.get("text")
-    for call in ("refresh", "start", "stop", "pause", "resume", "remove_timeout", "remove_sleep", "remove_start_command", "restart_start_command", "remove_spend_limit"):
+    for call in ("refresh", "start", "stop", "pause", "resume", "remove_timeout", "remove_delete_after_stop", "remove_sleep", "remove_start_command", "restart_start_command", "remove_spend_limit"):
         assert getattr(box, call)() is box
     box.set_timeout(60, on_timeout="delete")
+    assert box.set_delete_after_stop(3600) is box
     box.set_sleep(300, wake_on_visit=True)
     assert box.set_private_previews(True) is box
     assert box.new_preview_key() is box
@@ -84,7 +85,7 @@ def test_every_call_is_there_and_sends_what_the_api_knows(fake: Any, sdk: Any) -
         for key in {"resources", "packages", "repo", "network"} & set(sent):
             assert set(sent[key]) == set(properties[key]["properties"]), key
         checked += 1
-    assert checked == 14
+    assert checked == 15
 
 
 def compare(where: str, hint: Any, schema: Any, wrong: list[str]) -> None:
@@ -152,12 +153,12 @@ def test_the_types_are_those_of_the_api() -> None:
     for call, properties in ((Boxes.create, create), (Box.run, run), (BoxPrograms.start, schemas["StartProgram"]["properties"])):
         given = typing.get_type_hints(call)
         for name in inspect.signature(call).parameters:
-            if name not in ("self", "command", "on_stdout", "on_stderr"):
+            if name not in ("self", "command", "on_stdout", "on_stderr", "idempotency_key"):  # the last one is a header
                 hint = given[name]
                 rest = [a for a in typing.get_args(hint) if a is not type(None)]
                 assert len(rest) < len(typing.get_args(hint)), name
                 compare(f"{call.__name__}({name})", rest[0], properties[name], wrong)
-        assert set(inspect.signature(call).parameters) - {"self", "on_stdout", "on_stderr"} == set(properties)
+        assert set(inspect.signature(call).parameters) - {"self", "on_stdout", "on_stderr", "idempotency_key"} == set(properties)
     assert wrong == []
 
 

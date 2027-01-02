@@ -15,9 +15,11 @@ const LEFT_OUT: Record<string, string> = {
   domains_removeName: "the same",
   images_get: "`images --json` has all of it",
   programs_input: "`shell` is better for typing something",
+  boxes_setDeleteAfterStop: "comes with 0.8.0, once the TypeScript SDK 0.2.11 is on npm",
+  boxes_removeDeleteAfterStop: "the same",
 };
 /** Fields of a body that no option sets. */
-const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"] };
+const LEFT_OUT_FIELDS: Record<string, string[]> = { StartProgram: ["stdin"], CreateBox: ["delete_after_stopped_seconds"] };
 
 const COMMANDS = `
 ls
