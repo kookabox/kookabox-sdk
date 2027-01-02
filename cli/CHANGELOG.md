@@ -2,6 +2,11 @@
 
 `kookabox-cli` on npm, newest first. How to use it: [docs.kookabox.dev/start/command-line](https://docs.kookabox.dev/start/command-line).
 
+## 0.8.0 (2027-01-02)
+
+- `--delete-after-stop <seconds>` for `create` and `set` deletes a box once it has been stopped for so long. Starting it cancels that. `kookabox show` says when.
+- `create` and `try` never make a second box when the connection is lost: they ask again by themselves.
+
 ## 0.7.1 (2026-12-31)
 
 - Only the readme changed: KookaBox is open to everyone, without an invitation. The code is the same.
