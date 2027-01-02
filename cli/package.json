@@ -1,6 +1,6 @@
 {
   "name": "kookabox-cli",
-  "version": "0.8.0",
+  "version": "0.7.1",
   "description": "KookaBox in your terminal: isolated Linux boxes for AI agents and code.",
   "keywords": ["sandbox", "ai", "agents", "linux", "code-execution", "cli", "kookabox"],
   "homepage": "https://kookabox.dev",

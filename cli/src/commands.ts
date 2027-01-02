@@ -129,7 +129,6 @@ async function change(call: Call): Promise<void> {
   if (all.size === 0) throw new UsageError("Say what to change, such as --sleep 600. See: kookabox set --help");
   const sleep = numberOrOff(text, "sleep"), spend = numberOrOff(text, "spend-limit"), secrets = secretsOf(call), protectedSites = protectedOf(call), network = networkOf(call);
   const limit = oneOf(all, "time-limit", "delete-after"), seconds = limit ? numberOrOff(text, limit) : undefined;
-  const gone = numberOrOff(text, "delete-after-stop");
   const access = oneOf(all, "private", "public"), wake = oneOf(all, "wake", "no-wake");
   if (flag.has("new-link") && access) throw new UsageError("--new-link is for previews that are private already.");
   if (sleep === "off" && wake === "wake") throw new UsageError("A box that never sleeps can't be woken: leave out --sleep off or --wake.");
@@ -152,8 +151,6 @@ async function change(call: Call): Promise<void> {
   for (const step of steps) await step();
   if (seconds === "off") say((await box.removeTimeout(), "It has no time limit any more."));
   else if (seconds !== undefined) say((await box.setTimeout(seconds, { onTimeout: limit === "delete-after" ? "delete" : "stop" }), `${limit === "delete-after" ? "It is deleted" : "It stops"} ${seconds} seconds from now.`));
-  if (gone === "off") say((await box.removeDeleteAfterStop(), "A stop doesn't delete it any more."));
-  else if (gone !== undefined) say((await box.setDeleteAfterStop(gone), box.status === "stopped" ? `It is deleted for good ${gone} seconds from now, unless you start it before.` : `It is deleted for good once it has been stopped for ${gone} seconds.`));
   if (spend === "off") say((await box.removeSpendLimit(), "It has no spend limit any more."));
   else if (spend !== undefined) say((await box.setSpendLimit(spend), `It may cost at most A$${spend} in its whole life.`));
   if (network) say((await box.setNetwork(network), network.mode === "open" ? "It can reach every website." : network.mode === "none" ? "It can reach no website." : "It can reach only " + network.allow!.join(", ") + "."));
@@ -260,7 +257,6 @@ async function show(box: Box, asJson: boolean): Promise<void> {
     ["GitHub repo", box.repo && box.repo.name + (box.repo.branch ? ", " + box.repo.branch : "") + " (" + box.repo.status + (box.repo.error ? ": " + box.repo.error : "") + ")"],
     ["Start command", s && s.command + (s.status ? " (" + s.status + (s.error ? ": " + s.error : "") + ")" : "")],
     ["Sleeps", box.sleepAfterSeconds !== null && "after " + box.sleepAfterSeconds + " seconds without use" + (box.wakeOnVisit ? ", and a visitor can wake it" : "")],
-    ["After a stop", box.deleteAfterStoppedSeconds != null && (box.deletesAt ? "deleted for good on " + new Date(box.deletesAt * 1000).toLocaleString() + ", unless you start it" : "deleted for good after " + box.deleteAfterStoppedSeconds + " seconds")],
     ["Time limit", box.timeoutSeconds !== null && box.timeoutSeconds + " seconds, then " + box.onTimeout + (box.expiresAt ? " (" + count(Math.max(0, Math.round((box.expiresAt - Date.now() / 1000) / 60)), "minute") + " left)" : "")],
     ["Websites", limit && (limit.mode === "open" ? "all" : limit.mode === "none" ? "none" : "only " + limit.allow.join(", "))],
     ["Refused", refused && [...new Set(refused.map((x) => x.name))].join(", ")],
@@ -370,7 +366,7 @@ and switch with: kookabox account <team>`,
   },
   create: {
     use: "[options]", does: "Make a box", words: [0, 0],
-    options: { ...NEW_BOX, repo: "text", branch: "text", name: "text", label: "each", sleep: "number", start: "text", wake: "flag", "time-limit": "number", "delete-after": "number", "delete-after-stop": "number", "spend-limit": "number", private: "flag", json: "flag" },
+    options: { ...NEW_BOX, repo: "text", branch: "text", name: "text", label: "each", sleep: "number", start: "text", wake: "flag", "time-limit": "number", "delete-after": "number", "spend-limit": "number", private: "flag", json: "flag" },
     help: `  --name <name>          so that you can say which one you mean
   --label <name=value>   a label of your own. Can be given more than once
 ${NEW_BOX_HELP}
@@ -382,8 +378,6 @@ ${NEW_BOX_HELP}
   --wake                 a visitor of a preview link can wake it. Needs --sleep and --start
   --time-limit <seconds> stop it after this long, whatever it is doing
   --delete-after <s>     or delete it after this long
-  --delete-after-stop <s>
-                         delete it for good once it has been stopped for this long, from 3600
   --spend-limit <A$>     the most it may cost in its whole life
   --private              only people with the full link can open its preview links
   --json                 print the box as JSON`,
@@ -391,7 +385,7 @@ ${NEW_BOX_HELP}
       const { text, number, flag } = call;
       const limit = oneOf(given(call), "time-limit", "delete-after");
       const kooka = connect();
-      const box = await kooka.boxes.create({ ...(await newBox(kooka, call)), repo: repoOf(call), name: text.name, metadata: labelsOf(call), sleepAfterSeconds: number.sleep, startCommand: text.start, wakeOnVisit: flag.has("wake") || undefined, timeoutSeconds: limit ? number[limit] : undefined, onTimeout: limit === "delete-after" ? "delete" : undefined, deleteAfterStoppedSeconds: number["delete-after-stop"], spendLimit: number["spend-limit"], privatePreviews: flag.has("private") || undefined });
+      const box = await kooka.boxes.create({ ...(await newBox(kooka, call)), repo: repoOf(call), name: text.name, metadata: labelsOf(call), sleepAfterSeconds: number.sleep, startCommand: text.start, wakeOnVisit: flag.has("wake") || undefined, timeoutSeconds: limit ? number[limit] : undefined, onTimeout: limit === "delete-after" ? "delete" : undefined, spendLimit: number["spend-limit"], privatePreviews: flag.has("private") || undefined });
       for (const warning of box.warnings ?? []) say(warning);
       if (!flag.has("json")) say("Made " + titleOf(box) + ".");
       if (box.packages) {
@@ -413,7 +407,7 @@ ${NEW_BOX_HELP}
   set: {
     use: "<box> [options]", does: "Change a box's settings", words: [1, 1],
     options: {
-      sleep: "text", start: "text", wake: "flag", "no-wake": "flag", "time-limit": "text", "delete-after": "text", "delete-after-stop": "text", "spend-limit": "text", allow: "list", "no-internet": "flag", internet: "flag",
+      sleep: "text", start: "text", wake: "flag", "no-wake": "flag", "time-limit": "text", "delete-after": "text", "spend-limit": "text", allow: "list", "no-internet": "flag", internet: "flag",
       private: "flag", public: "flag", "new-link": "flag", secret: "list", protect: "each", "remove-secret": "list",
     },
     help: `Only what you name changes. For the first four, "off" takes the setting away.
@@ -423,8 +417,6 @@ ${NEW_BOX_HELP}
   --time-limit <seconds> stop it this long from now, whatever it is doing
   --spend-limit <A$>     the most it may cost in its whole life
   --delete-after <s>     delete it this long from now
-  --delete-after-stop <s>
-                         delete it for good once it has been stopped for this long, from 3600, or off
   --wake, --no-wake      a visitor of a preview link can wake it, or not
   --allow <a.com,b.com>  it can reach only these websites. "packages" is npm, pip and apt
   --no-internet          it can reach no website
