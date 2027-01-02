@@ -1,7 +1,7 @@
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { parse, posix, resolve, sep } from "node:path";
-import { KookaBoxError, type Box, type CommandResult, type CreateBoxOptions, type KookaBox, type NetworkOptions, type Program, type Snapshot } from "kookabox";
+import { KookaBoxError, type AuditEntry, type Box, type CommandResult, type CreateBoxOptions, type KookaBox, type NetworkOptions, type Program, type Snapshot } from "kookabox";
 import { type Account, accountOf, connect, forgetKey, keyFile, keysHere, keysPage, accountName, saveKey, theCurrentKey, theKey } from "./account.js";
 import { commandLine, type Options, type Values } from "./args.js";
 import { downloadFile, downloadFolder, filesIn, isFolderName, kindHere, kindInBox, nameOf, placeOf, uploadFile, uploadFolder, type Copied } from "./copy.js";
@@ -278,6 +278,22 @@ const some = (names: string[]): string => names.slice(0, 5).join(", ") + (names.
 
 /** For `try`: what code that you don't trust shouldn't see, and what it doesn't need. */
 const NOT_FOR_TRY = /^(\.git|node_modules|\.venv|\.env(?!\.example$).*|\.npmrc|\.pypirc|\.netrc|\.aws|\.ssh|id_(rsa|dsa|ecdsa|ed25519)|.*\.(pem|key|p12|pfx))$/i;
+
+const WAYS = ["dashboard", "api_key", "agent", "visitor", "kookabox"] as const satisfies AuditEntry["by"]["type"][];
+/** In this computer's time zone: 2027-01-02 15:40:28. */
+const when = (unixSeconds: number): string => new Date(unixSeconds * 1000).toLocaleString("sv-SE");
+function who({ by }: AuditEntry): string {
+  if (by.type === "kookabox" || by.type === "visitor") return by.type === "visitor" ? "a visitor" : "KookaBox";
+  const person = by.person ? (by.person.self ? "you" : (by.person.name ?? "unknown") + (by.person.left ? " (left)" : "")) : "unknown";
+  const key = by.apiKey && "key " + (by.apiKey.name ?? by.apiKey.id);
+  return [person, by.type === "dashboard" ? "dashboard" : by.type === "agent" ? "AI app " + (by.app ?? "unknown") : null, key].filter(Boolean).join(", ");
+}
+/** Only commands have one: everything else is in the log because it worked. */
+function result(e: AuditEntry): string {
+  if (e.action !== "command.run") return "-";
+  if (e.status === "started") return "no end seen yet";
+  return (e.error ?? "exit code " + e.exitCode) + (e.seconds === null ? "" : ", " + e.seconds + " s");
+}
 
 export const commands: Record<string, Command> = {
   login: {
@@ -665,6 +681,24 @@ others there yourself. To copy files, use: kookabox cp
       if (flag.has("json")) return json(all);
       if (all.length === 0) return say("You have no snapshots. Save a box: kookabox snapshot <box>");
       table(["NAME", "ID", "STATUS", "SIZE", "MADE"], all.map((s) => [s.name ?? "-", s.id, s.status, s.sizeMb + " MB", ago(s.createdAt)]));
+    },
+  },
+  audit: {
+    use: "[<box>]", does: "Show who did what in your account, and when", words: [0, 1], options: { about: "text", by: "text", limit: "number", json: "flag" },
+    help: `The newest come first. For a box that is deleted, give its id. The commands themselves are only there
+if an admin turned that on: https://docs.kookabox.dev/guides/audit-log
+
+  --about <word>         only these: box, command, program, file, terminal, secret, snapshot,
+                         domain, api_key, team, billing, account or audit_log
+  --by <way>             only what was done this way: dashboard, api_key, agent, visitor or kookabox
+  --limit <number>       how many. Default: 50
+  --json                 print them as JSON, with more details`,
+    run: async ({ words: [box], text, number, flag }) => {
+      if (text.by !== undefined && !WAYS.includes(text.by as never)) throw new UsageError("--by is one of: " + WAYS.join(", "));
+      const entries = await connect().auditLog.list({ boxId: box && (/^[a-f0-9]{12}$/.test(box) ? box : (await theBox(box)).id), about: text.about, by: text.by as AuditEntry["by"]["type"] | undefined, limit: number.limit });
+      if (flag.has("json")) return json(entries);
+      if (entries.length === 0) return say("There is nothing in the audit log" + (box || text.about || text.by ? " about this." : " yet."));
+      table(["WHEN", "WHO", "WHAT", "BOX", "RESULT", "COMMAND OR FILE"], entries.map((e) => [when(e.createdAt), who(e), e.action, e.box ? (e.box.name ?? e.box.id) : "-", result(e), (e.command ?? e.path ?? "").slice(0, 200)]));
     },
   },
   images: {

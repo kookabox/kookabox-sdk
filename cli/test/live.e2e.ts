@@ -40,6 +40,7 @@ describe("the real API", () => {
     await works("resume", name);
     assert.match((await works("images")).stdout, /^base /m);
     await works("balance");
+    assert.match((await works("audit", name, "--about", "command")).stdout, /command\.run +\S+ +exit code 5/);
   });
 
   it("makes a box with a GitHub repo", async () => {

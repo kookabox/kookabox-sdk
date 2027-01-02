@@ -97,10 +97,20 @@ kookabox create --snapshot tools        # a new box from it
 kookabox snapshots                      # list them, or: kookabox snapshots rm tools
 ```
 
+## See who did what
+
+```bash
+kookabox audit                          # the newest 50 entries of your account
+kookabox audit demo                     # one box. If it is deleted, give its id
+kookabox audit --by agent --limit 20    # only what AI apps did
+```
+
+What is recorded, and for how long: [the guide](https://docs.kookabox.dev/guides/audit-log).
+
 ## Scripts, CI and coding agents
 
 - Set `KOOKABOX_API_KEY` instead of signing in.
-- `--json` prints JSON: with `ls`, `show`, `create`, `run`, `ps`, `try`, `snapshot`, `snapshots`, `images` and `balance`.
+- `--json` prints JSON: with `ls`, `show`, `create`, `run`, `ps`, `try`, `snapshot`, `snapshots`, `audit`, `images` and `balance`.
 - `create`, `snapshot` and `run --background` print only the id when a program reads the output: `BOX=$(kookabox create)`.
 - `create --label team=web` gives a box a label of your own. `ls --json` has it as `metadata`.
 - `rm` needs `--yes`.

@@ -2,6 +2,10 @@
 
 `kookabox-cli` on npm, newest first. How to use it: [docs.kookabox.dev/start/command-line](https://docs.kookabox.dev/start/command-line).
 
+## 0.9.0 (2027-01-02)
+
+- `kookabox audit` shows who did what in your account, and when, and how each command ended. `kookabox audit demo` is about one box. `--about` and `--by` narrow it down.
+
 ## 0.8.0 (2027-01-02)
 
 - `--delete-after-stop <seconds>` for `create` and `set` deletes a box once it has been stopped for so long. Starting it cancels that. `kookabox show` says when.
