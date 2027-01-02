@@ -245,7 +245,7 @@ async function show(box: Box, asJson: boolean): Promise<void> {
   const protectedSites = secrets && Object.fromEntries(secrets.filter((s) => s.protectedSites?.length).map((s) => [s.name, s.protectedSites]));
   if (asJson) return json({ ...plain(box), secretNames, protectedSites, refused });
   const { resources: r, packages: p, startCommand: s } = box, limit = network ?? box.network;
-  const why = { memory: "its server ran out of memory", balance: "your balance is used up", spend_limit: "it reached its spend limit" };
+  const why = { memory: "it used all its memory, or its server ran out of memory", balance: "your balance is used up", spend_limit: "it reached its spend limit" };
   const lines: [string, string | false | null | undefined][] = [
     ["Name", box.name ?? "-"],
     ["Id", box.id],

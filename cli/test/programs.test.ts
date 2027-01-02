@@ -84,6 +84,11 @@ describe("one box", { concurrency: 4 }, () => {
     assert.doesNotMatch(text.stdout + json.stdout, /secret-1/);
   });
 
+  it("says that a box may have used all its own memory, not only its server", async () => {
+    const api = await details({ status: "stopped", stopped_for: "memory" });
+    assert.match((await kookabox(["show", "demo"], { url: api.url })).stdout, /^Status +stopped: it used all its memory, or its server ran out of memory$/m);
+  });
+
   it("shows what it can when the box's server doesn't answer", async () => {
     const api = await details({ status: "unreachable", stopped_for: null, network: null });
     const { code, stdout, stderr } = await kookabox(["show", "demo"], { url: api.url });
